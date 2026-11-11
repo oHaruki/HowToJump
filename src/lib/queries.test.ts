@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 
 process.env.DATABASE_URL ??= "postgres://unused:unused@127.0.0.1:5432/unused";
 
-const { boardOrder, boardRank, BOARD_ORDER_TEXT, bankOrderFor } = await import("./queries");
+const { boardOrder, boardRank, BOARD_ORDER_TEXT, bankOrderFor, worthOrder } = await import("./queries");
 const { db } = await import("./db");
 const { entries, scores } = await import("./schema");
 
@@ -85,4 +85,12 @@ test("the bank sorts by pack unless asked for a date", () => {
 test("sorting by date orders by when an entry was added, the entry ID breaking ties", () => {
   assert.match(bankSql("newest"), /"created_at" desc, "entries"\."id" desc/);
   assert.match(bankSql("oldest"), /"created_at" asc, "entries"\."id" asc/);
+});
+
+test("the top plays board orders as byWorth does, along its index", () => {
+  const sql = db.select().from(scores).orderBy(...worthOrder).toSQL().sql;
+  const clause = sql.slice(sql.lastIndexOf("order by"));
+  assert.deepEqual(ordering(clause), ["exp", "miss_count", "id"]);
+  // The order scores_worth_idx is built in.
+  assert.match(clause, /"exp" desc nulls last, "scores"\."miss_count" asc, "scores"\."id" asc$/);
 });

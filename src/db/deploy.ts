@@ -10,12 +10,13 @@
  *   6. Scores played with a refused mod such as No Fail, deleted once.
  *   7. Zero miss plays, read again once under a new full combo rule.
  *   8. Levels, where the rules or the players above changed.
+ *   9. Play EXP, for players with a score that has none stored.
  */
 import "./env";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { and, eq, inArray, isNotNull, sql as raw } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, sql as raw } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { db, sql } from "@/lib/db";
 import { auditLog, entries, scores, siteConfig } from "@/lib/schema";
@@ -234,6 +235,13 @@ async function main() {
     for (const userId of players) await refreshProgress(userId, { kind: "recheck" });
     console.log("Recomputed " + players.size + " players on those maps");
   }
+
+  const unpriced = await db
+    .selectDistinct({ userId: scores.userId })
+    .from(scores)
+    .where(isNull(scores.exp));
+  for (const p of unpriced) await refreshProgress(p.userId);
+  if (unpriced.length) console.log("Stored play EXP for " + unpriced.length + " players");
 
   await sql.end();
 }

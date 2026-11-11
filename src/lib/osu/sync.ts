@@ -3,7 +3,7 @@ import { db, sql } from "@/lib/db";
 import {
   beatmaps, entries, levelChanges, scores, siteConfig, syncRuns, userLevels, userTierProgress, users,
 } from "@/lib/schema";
-import { MAIN_LEVEL, categoryLevels, levelRules, mainLevel, totalExp } from "@/lib/levels";
+import { MAIN_LEVEL, categoryLevels, levelRules, mainLevel, playExp, totalExp } from "@/lib/levels";
 import { levelsMoved, snapshotOf } from "@/lib/progress";
 import type { ChangeCause } from "@/lib/changes";
 import {
@@ -221,7 +221,8 @@ export async function refreshProgress(userId: number, cause?: ChangeCause): Prom
     );
   }
 
-  const plays = await db
+  // Every score of the player, to store each one's EXP.
+  const all = await db
     .select({
       id: scores.id,
       tierOrder: entries.tierOrder,
@@ -230,11 +231,27 @@ export async function refreshProgress(userId: number, cause?: ChangeCause): Prom
       missCount: scores.missCount,
       noteCount: beatmaps.noteCount,
       accuracy: scores.accuracy,
+      stored: scores.exp,
+      isHidden: scores.isHidden,
+      isActive: entries.isActive,
+      packId: entries.packId,
     })
     .from(scores)
     .innerJoin(entries, eq(scores.entryId, entries.id))
     .innerJoin(beatmaps, eq(entries.beatmapId, beatmaps.id))
-    .where(counted);
+    .where(eq(scores.userId, userId));
+  const plays = all.filter((p) => !p.isHidden && p.isActive && p.packId == null);
+
+  const stale = all.flatMap((p) => {
+    const exp = playExp(p.tierOrder, p.grade, p.missCount, p.noteCount, p.accuracy);
+    return exp === p.stored ? [] : [raw`(${p.id}::int, ${exp}::float8)`];
+  });
+  if (stale.length) {
+    await db.execute(raw`
+      update ${scores} set exp = v.exp
+      from (values ${raw.join(stale, raw`, `)}) as v(id, exp)
+      where ${scores.id} = v.id`);
+  }
 
   const byCategory = categoryLevels(plays);
   const levels = [
@@ -560,6 +577,9 @@ const MAX_RETRIES = 3;
 /** Arbitrary key for the advisory lock that keeps passes from overlapping. */
 const PASS_LOCK_KEY = 20260918;
 
+/** How long a sync run's row is kept. */
+const SYNC_RUNS_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
+
 /* Players whose count rose before the play reached recent plays, against
    retries used. In memory; the daily sweep is the backstop. */
 const retrying = new Map<number, number>();
@@ -575,7 +595,8 @@ export type PassResult = {
 /**
  * One pass of the worker, called every minute. Reads play counts fifty
  * players to a request and fetches recent plays only where the count rose;
- * anyone not synced in a day is swept anyway.
+ * anyone not synced in a day is swept anyway. Sync runs older than
+ * SYNC_RUNS_KEPT_MS are deleted.
  *
  * Holds a transaction scoped advisory lock, so a pass outlasting the minute
  * makes the next one return at once.
@@ -590,6 +611,8 @@ export async function syncDueUsers(maxSyncs = MAX_SYNCS_PER_PASS): Promise<PassR
 }
 
 async function runPass(maxSyncs: number): Promise<PassResult> {
+  await db.delete(syncRuns).where(lt(syncRuns.startedAt, new Date(Date.now() - SYNC_RUNS_KEPT_MS)));
+
   const tracked = and(eq(users.syncEnabled, true), isNull(users.bannedAt));
 
   const candidates = await db

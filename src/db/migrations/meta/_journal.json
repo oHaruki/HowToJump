@@ -127,6 +127,13 @@
       "when": 1791754511077,
       "tag": "0017_level_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794378696104,
+      "tag": "0018_play_exp",
+      "breakpoints": true
     }
   ]
 }

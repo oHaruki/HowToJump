@@ -1,6 +1,6 @@
 import {
-  and, arrayContained, arrayOverlaps, asc, desc, eq, ilike, inArray, isNull, not, notInArray,
-  or, sql as raw, type SQL,
+  and, arrayContained, arrayOverlaps, asc, desc, eq, gt, ilike, inArray, isNull, lt, not,
+  notInArray, or, sql as raw, type SQL,
 } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/lib/db";
@@ -12,7 +12,7 @@ import { secondsToDrain } from "@/lib/import/parse";
 import {
   BUILT_IN_ROLES, PLAYER, customRoleId, customRoleKey, isPermission, orderRoles, type RoleView,
 } from "@/lib/roles";
-import { MAIN_LEVEL, byWorth, playExp } from "@/lib/levels";
+import { MAIN_LEVEL } from "@/lib/levels";
 import { packMoves, readSnapshot, snapshotOf } from "@/lib/progress";
 import { changeText, type ChangeDetail, type ChangeKind, type ChangeView } from "@/lib/changes";
 import { packStandings, type PackStanding, type SpecialPack } from "@/lib/packs";
@@ -1214,84 +1214,85 @@ const onTopPlays = (category?: string[]) =>
     category ? arrayOverlaps(entries.categories, category) : undefined,
   );
 
-/**
- * One page of the top plays board, most EXP first under byWorth. With a
- * category, only plays on its maps. `userId` also returns that player's
- * best play and its place. EXP is worked out on each read, so every play
- * is read to order them.
- */
-export async function getTopPlays(category: string | null, page = 1, userId: number | null = null) {
-  const where = onTopPlays(category ? await categorySpellings(category) : undefined);
-  const plays = await db
+/** byWorth in SQL: EXP, then the misscount, then the older score. */
+export const worthOrder = [raw`${scores.exp} desc nulls last`, asc(scores.missCount), asc(scores.id)];
+
+/** Plays ranked above this one under worthOrder. */
+const aheadOf = (p: { exp: number; missCount: number; scoreId: number }) =>
+  or(
+    gt(scores.exp, p.exp),
+    and(eq(scores.exp, p.exp), lt(scores.missCount, p.missCount)),
+    and(eq(scores.exp, p.exp), eq(scores.missCount, p.missCount), lt(scores.id, p.scoreId)),
+  );
+
+/** The top plays board's rows, with each play's stored EXP. */
+const topPlaysFrom = () =>
+  db
     .select({
-      id: scores.id,
-      userId: scores.userId,
+      scoreId: scores.id,
+      userId: users.id,
+      osuUserId: users.osuUserId,
+      username: users.username,
+      avatarUrl: users.avatarUrl,
+      countryCode: users.countryCode,
+      osuBeatmapId: beatmaps.osuBeatmapId,
+      title: beatmaps.title,
+      version: beatmaps.version,
+      mod: entries.mod,
       tierOrder: entries.tierOrder,
       grade: scores.grade,
       missCount: scores.missCount,
       accuracy: scores.accuracy,
-      noteCount: beatmaps.noteCount,
+      exp: scores.exp,
     })
     .from(scores)
     .innerJoin(entries, eq(scores.entryId, entries.id))
     .innerJoin(beatmaps, eq(entries.beatmapId, beatmaps.id))
+    .innerJoin(users, eq(scores.userId, users.id));
+
+/** Plays counted under a top plays filter. */
+async function countTopPlays(where: SQL | undefined): Promise<number> {
+  const [row] = await db
+    .select({ n: raw<number>`count(*)::int` })
+    .from(scores)
+    .innerJoin(entries, eq(scores.entryId, entries.id))
     .innerJoin(users, eq(scores.userId, users.id))
     .where(where);
+  return row?.n ?? 0;
+}
 
-  const ranked = plays
-    .map((p) => ({
-      id: p.id,
-      userId: p.userId,
-      missCount: p.missCount,
-      exp: playExp(p.tierOrder, p.grade, p.missCount, p.noteCount, p.accuracy),
-    }))
-    .filter((p) => p.exp > 0)
-    .sort(byWorth);
+/**
+ * One page of the top plays board, most EXP first under worthOrder, read
+ * from the EXP refreshProgress stores on each score. With a category, only
+ * plays on its maps. `userId` also returns that player's best play and its
+ * place.
+ */
+export async function getTopPlays(category: string | null, page = 1, userId: number | null = null) {
+  const where = and(
+    onTopPlays(category ? await categorySpellings(category) : undefined),
+    raw`${scores.exp} > 0`,
+  );
 
-  const total = ranked.length;
+  const total = await countTopPlays(where);
   const pageCount = Math.max(1, Math.ceil(total / RANKING_PAGE_SIZE));
   const current = Math.min(Math.max(1, Math.trunc(page) || 1), pageCount);
   const offset = (current - 1) * RANKING_PAGE_SIZE;
-  const shown = ranked.slice(offset, offset + RANKING_PAGE_SIZE);
-  const mineAt = userId == null ? -1 : ranked.findIndex((p) => p.userId === userId);
 
-  const ids = shown.map((p) => p.id);
-  if (mineAt >= 0) ids.push(ranked[mineAt].id);
-  const details = ids.length
-    ? await db
-        .select({
-          scoreId: scores.id,
-          userId: users.id,
-          osuUserId: users.osuUserId,
-          username: users.username,
-          avatarUrl: users.avatarUrl,
-          countryCode: users.countryCode,
-          osuBeatmapId: beatmaps.osuBeatmapId,
-          title: beatmaps.title,
-          version: beatmaps.version,
-          mod: entries.mod,
-          tierOrder: entries.tierOrder,
-          grade: scores.grade,
-          missCount: scores.missCount,
-          accuracy: scores.accuracy,
-        })
-        .from(scores)
-        .innerJoin(entries, eq(scores.entryId, entries.id))
-        .innerJoin(beatmaps, eq(entries.beatmapId, beatmaps.id))
-        .innerJoin(users, eq(scores.userId, users.id))
-        .where(inArray(scores.id, ids))
-    : [];
-  const byId = new Map(details.map((d) => [d.scoreId, d]));
-
-  // A play deleted between the two reads is left out.
-  const view = (p: (typeof ranked)[number], rank: number): TopPlay[] => {
-    const d = byId.get(p.id);
-    return d ? [{ ...d, exp: p.exp, rank }] : [];
-  };
+  const [shown, [best]] = await Promise.all([
+    total
+      ? topPlaysFrom().where(where).orderBy(...worthOrder).limit(RANKING_PAGE_SIZE).offset(offset)
+      : [],
+    userId != null
+      ? topPlaysFrom().where(and(where, eq(scores.userId, userId))).orderBy(...worthOrder).limit(1)
+      : [],
+  ]);
+  const view = (r: (typeof shown)[number], rank: number): TopPlay => ({ ...r, exp: r.exp ?? 0, rank });
 
   return {
-    rows: shown.flatMap((p, i) => view(p, offset + i + 1)),
-    mine: mineAt >= 0 ? (view(ranked[mineAt], mineAt + 1)[0] ?? null) : null,
+    rows: shown.map((r, i) => view(r, offset + i + 1)),
+    mine: best
+      ? view(best, (await countTopPlays(and(where, aheadOf({ ...best, exp: best.exp ?? 0 })))) + 1)
+      : null,
     total,
     page: current,
     pageCount,

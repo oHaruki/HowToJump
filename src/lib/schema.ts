@@ -299,12 +299,16 @@ export const scores = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     /** When this result landed: first import, or the last time it improved. */
     importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
+    /** What the play is worth under playExp, written by refreshProgress. Null until then. */
+    exp: doublePrecision("exp"),
   },
   (t) => [
     uniqueIndex("scores_osu_score_id_idx").on(t.osuScoreId),
     uniqueIndex("scores_user_entry_idx").on(t.userId, t.entryId),
     index("scores_entry_rank_idx").on(t.entryId, t.gradeRank),
     index("scores_user_idx").on(t.userId),
+    /* The top plays board's order. */
+    index("scores_worth_idx").on(t.exp.desc(), t.missCount, t.id),
   ],
 );
 
@@ -409,7 +413,7 @@ export const syncRuns = pgTable(
     scoresImported: integer("scores_imported").notNull().default(0),
     error: text("error"),
   },
-  (t) => [index("sync_runs_user_idx").on(t.userId, t.startedAt)],
+  (t) => [index("sync_runs_started_idx").on(t.startedAt)],
 );
 
 export const auditLog = pgTable(
