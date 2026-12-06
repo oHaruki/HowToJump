@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import {
-  LENGTH_SCALE, SPEED_SCALE, TIERS, bucketRange, tierByName, tierByOrder, tierFill, type Tier,
+  LENGTH_SCALE, SPEED_SCALE, TIERS, bucketRange, tierByName, tierByOrder, type Tier,
 } from "@/lib/tiers";
 import type { SpecialPack } from "@/lib/packs";
 import { OSU_MODS, modParts } from "@/lib/mods";
 import { Cover } from "@/components/Cover";
+import { RankIcon } from "@/components/RankIcon";
 import { CategoryIcon, LengthIcon, SpeedIcon } from "@/components/TagIcons";
 
 /** Middot stands in for an empty cell so a lone dash never reads as a minus. */
@@ -20,7 +21,7 @@ export function TierChip({ tier }: { tier: Tier | string | number | null }) {
         : tier;
   return (
     <span className="chip chip-tier">
-      <span className="dot" style={{ background: tierFill(t) }} />
+      <RankIcon tier={t} />
       {t ? t.name : "unassigned"}
     </span>
   );
@@ -394,11 +395,9 @@ export function LadderGrid({
             key={t.slug}
             className="gem"
             href={osuUserId ? packHref(osuUserId, t.slug) : "/maps?pack=" + t.slug}
-            // The flat colour. The swatch keeps the fill, since GOAT's
-            // is a gradient and a gradient cannot go in a color-mix.
             style={{ "--tier": t.color } as CSSProperties}
           >
-            <span className="gem-swatch" style={{ background: tierFill(t) }} />
+            <RankIcon className="gem-icon" tier={t} size={44} />
             <span className="gem-text">
               <span className="gem-name">{t.name}</span>
               <span className="gem-meta">

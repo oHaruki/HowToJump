@@ -10,6 +10,7 @@ import {
 import {
   CATEGORIES, categoryBySlug, categorySlug, shortCategory, tierByOrder, tierFill,
 } from "@/lib/tiers";
+import { RankIcon } from "@/components/RankIcon";
 import { Flag, GradeLetter, SectionHead, mapHref } from "@/components/ui";
 import { BankPager } from "@/components/BankPager";
 import { LiveRefresh } from "@/components/LiveRefresh";
@@ -263,7 +264,7 @@ function RankTable({
                     style={{ "--fill": tier ? tierFill(tier) : "#777" } as CSSProperties}
                     title={next ? progressText(r.progress) + " to " + next.name : "Top pack"}
                   >
-                    <span className="dot" style={{ background: tier ? tierFill(tier) : "transparent" }} />
+                    <RankIcon tier={tier} size={26} />
                     <span className="b-level-name">{tier ? tier.name : "Unranked"}</span>
                     <span className="b-bar">
                       <i style={{ width: (next ? r.progress ?? 0 : 100) + "%" }} />
@@ -315,7 +316,7 @@ function ScoreTable({ rows, me }: { rows: TopPlay[]; me: number | null }) {
                         <span>{r.username}</span>
                       </Link>
                       <Link className="b-play-map" href={mapHref(r.osuBeatmapId, r.mod)}>
-                        <span className="dot" style={{ background: tierFill(tier) }} title={tier?.name} />
+                        <RankIcon tier={tier} title={tier?.name} />
                         <span>
                           {r.title}
                           {r.version ? " [" + r.version + "]" : ""}

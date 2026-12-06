@@ -1,18 +1,19 @@
 import { BEST_PLAYS } from "@/lib/levels";
 import { MODS, modLabel } from "@/lib/mods";
-import { CATEGORIES, TIERS, shortCategory, tierFill } from "@/lib/tiers";
+import { CATEGORIES, TIERS, shortCategory } from "@/lib/tiers";
+import { RankIcon } from "@/components/RankIcon";
 
 /** The info page's pictures, drawn from the constants the rules use. */
 
 const fmt = (n: number) => n.toLocaleString("en");
 
-/** Every pack in its own colour, beside what a full combo on it pays. */
+/** Every pack and its icon, beside what a full combo on it pays. */
 export function PackLadder() {
   return (
     <div className="iv-packs">
       {TIERS.map((t) => (
         <div className="iv-pack" key={t.slug}>
-          <span className="iv-gem" style={{ background: tierFill(t) }} />
+          <RankIcon tier={t} size={32} />
           <span className="iv-pack-name">{t.name}</span>
           <span className="iv-pack-exp num">{fmt(t.exp)}</span>
         </div>

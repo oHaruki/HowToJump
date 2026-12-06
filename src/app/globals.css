@@ -475,7 +475,15 @@ main { padding-block: 40px 72px; min-height: calc(100vh - var(--nav-height) - 80
   background: var(--bg-c); color: var(--text); white-space: nowrap;
 }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; outline: 1px solid var(--scrim); }
+/* A pack's icon. The unranked one is drawn dark, so it is brightened. */
+.rank-icon {
+  display: block; flex: none; width: var(--size); height: var(--size);
+  background: center / contain no-repeat;
+  user-select: none; -webkit-touch-callout: none;
+}
+.rank-icon[data-empty] { filter: brightness(1.9); }
 .chip-tier { color: var(--text-focus); }
+.chip .rank-icon, .fchip-v .rank-icon { margin-left: -2px; }
 .chip-mod { font-family: var(--font-mono); letter-spacing: 0.03em; color: var(--text-focus); background: var(--bg-d); }
 .chip-mod[data-nm="true"] { color: var(--text-dark); background: var(--bg-c); }
 /* Mods as osu! draws them: a hexagon in the mod type's colour, the mark on it in dark. */
@@ -621,9 +629,18 @@ tbody tr:hover { background: var(--bg-c); }
   box-shadow: 0 12px 26px -16px var(--tier, #000);
 }
 .gem:hover::before { opacity: 1; }
+.gem-icon {
+  filter: drop-shadow(0 2px 7px color-mix(in srgb, var(--tier, #000) 40%, transparent));
+  transition: transform var(--dur-fast), filter var(--dur-fast);
+}
+.gem:hover .gem-icon {
+  transform: scale(1.1) rotate(-6deg);
+  filter: drop-shadow(0 3px 11px color-mix(in srgb, var(--tier, #000) 75%, transparent));
+}
+/* A special pack's colour, taking up as much room as an icon. */
 .gem-swatch {
   position: relative; overflow: hidden;
-  width: 34px; height: 34px; flex: none;
+  width: 34px; height: 34px; flex: none; margin: 5px;
   border-radius: 9px; corner-shape: var(--corner-shape);
   outline: var(--border-width) solid var(--scrim);
   box-shadow: 0 3px 13px -5px color-mix(in srgb, var(--tier, #000) 80%, transparent);
@@ -661,7 +678,8 @@ tbody tr:hover { background: var(--bg-c); }
 @media (max-width: 640px) {
   .ladder { gap: 8px; }
   .gem { padding: 10px; gap: 9px; }
-  .gem-swatch { width: 28px; height: 28px; border-radius: 8px; }
+  .gem-icon { width: 36px; height: 36px; }
+  .gem-swatch { width: 28px; height: 28px; margin: 4px; border-radius: 8px; }
   .gem-order { position: absolute; right: 10px; bottom: 9px; font-size: 14px; }
 }
 
@@ -758,11 +776,6 @@ tbody tr:hover { background: var(--bg-c); }
   background: var(--bg-b);
   border: var(--border-width) solid var(--border);
   border-radius: var(--control-radius); corner-shape: var(--corner-shape);
-}
-.iv-gem {
-  width: 22px; height: 22px; flex: none;
-  border-radius: 7px; corner-shape: var(--corner-shape);
-  outline: var(--border-width) solid var(--scrim);
 }
 .iv-pack-name { color: var(--text-focus); }
 .iv-pack-exp {
@@ -1098,13 +1111,7 @@ a.bell-item:hover { --chg-bg: var(--bg-c); }
     var(--chg-bg, var(--bg-c)));
 }
 .chg-mark { display: flex; align-items: center; gap: 3px; flex: none; }
-.chg-mark i {
-  display: block; width: 16px; height: 16px;
-  border-radius: 5px; corner-shape: var(--corner-shape);
-  outline: var(--border-width) solid var(--scrim);
-}
-.chg-mark i:first-child:not(:only-child) { opacity: 0.6; }
-.chg-mark i[data-empty] { background: transparent; outline: 1.5px dashed var(--border); }
+.chg-mark .rank-icon:first-child:not(:only-child) { opacity: 0.6; }
 .chg-arrow {
   width: 7px; height: 10px; flex: none;
   fill: none; stroke: var(--text-dark); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
@@ -1259,12 +1266,7 @@ a.bell-item:hover { --chg-bg: var(--bg-c); }
   display: flex; flex-direction: column; align-items: center;
   gap: 6px; width: 104px; flex: none; text-align: center;
 }
-.packtile-gem {
-  width: 46px; height: 46px;
-  border-radius: 13px; corner-shape: var(--corner-shape);
-  outline: var(--border-width) solid var(--scrim);
-  box-shadow: 0 2px 12px var(--scrim);
-}
+.packtile-icon:not([data-empty]) { filter: drop-shadow(0 1px 5px var(--main-bg)); }
 .packtile-name {
   color: var(--text-focus); line-height: 1.2;
   text-shadow: 0 1px 3px var(--main-bg);
@@ -1461,7 +1463,8 @@ a.bell-item:hover { --chg-bg: var(--bg-c); }
   .mapcard-tags { max-width: none; flex: 1 1 100%; min-width: 0; }
   .mapcard-left { flex-wrap: wrap; gap: 14px; }
   .mapcard-info { flex-basis: 100%; }
-  .packtile { flex-direction: row; width: auto; }
+  .packtile { flex-direction: row; width: auto; gap: 9px; }
+  .packtile-icon { width: 40px; height: 40px; }
   .mapcard-stats { flex-wrap: wrap; gap: 8px 18px; }
   .mapcard::after {
     background: linear-gradient(180deg,
@@ -1557,7 +1560,7 @@ a.bell-item:hover { --chg-bg: var(--bg-c); }
   border-color: color-mix(in srgb, var(--text-focus) 34%, var(--border));
 }
 .packgrid-gem {
-  width: 30px; height: 30px;
+  width: 30px; height: 30px; margin: 4px;
   border-radius: 9px; corner-shape: var(--corner-shape);
   outline: var(--border-width) solid var(--scrim);
 }
@@ -1884,7 +1887,7 @@ a.bell-item:hover { --chg-bg: var(--bg-c); }
   font-variant-numeric: tabular-nums;
 }
 .fopt-gem {
-  width: 14px; height: 14px; flex: none;
+  width: 14px; height: 14px; flex: none; margin: 3px;
   border-radius: 4px; corner-shape: var(--corner-shape);
   outline: var(--border-width) solid var(--scrim);
 }
@@ -2183,15 +2186,8 @@ a.pager-page:hover, a.pager-step:hover {
   text-transform: uppercase; letter-spacing: var(--letter-label); color: var(--text-dark);
 }
 .lvl-tier { grid-area: tier; display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text-focus); }
-.lvl-gem {
-  position: relative; flex: none;
-  width: 22px; height: 22px;
-  border-radius: 7px; corner-shape: var(--corner-shape);
-  outline: var(--border-width) solid var(--scrim);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--tier) 45%, transparent);
-}
-.lvl-gem[data-empty] { background: transparent; outline: 1px dashed var(--border); box-shadow: none; }
-.lvl[data-size="lg"] .lvl-gem { width: 48px; height: 48px; border-radius: 14px; }
+.lvl[data-size="lg"] .lvl-tier { gap: 14px; }
+.lvl-icon { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tier) 40%, transparent)); }
 .lvl[data-size="lg"] .lvl-name { font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; }
 .lvl-bar {
   grid-area: bar; position: relative; display: block;
@@ -2216,11 +2212,10 @@ a.pager-page:hover, a.pager-step:hover {
 @media (max-width: 640px) {
   .lvl[data-size="lg"] { grid-template-areas: "label exp" "tier tier" "bar bar" "foot foot"; }
   .lvl[data-size="lg"] .lvl-name { font-size: 26px; }
-  .lvl[data-size="lg"] .lvl-gem { width: 40px; height: 40px; border-radius: 12px; }
+  .lvl[data-size="lg"] .lvl-icon { width: 56px; height: 56px; }
   .lvl[data-size="lg"] .lvl-exp b { font-size: 22px; }
 }
-.pf-hardest { display: flex; align-items: center; gap: 12px; }
-.pf-hardest .dot { width: 14px; height: 14px; }
+.stat .pf-hardest { display: flex; align-items: center; gap: 11px; }
 .pf-grades { display: flex; flex-wrap: wrap; gap: 10px 44px; margin-top: -14px; }
 .pf-grade-family { display: flex; flex-wrap: wrap; gap: 10px 26px; }
 .pf-grade { display: inline-flex; align-items: center; gap: 10px; }
@@ -2342,12 +2337,6 @@ section:has(.play-filter[data-pending]) .plays {
   display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px;
   font-size: var(--font-size-small); color: var(--text);
 }
-.play-gem {
-  width: 10px; height: 10px; flex: none;
-  border-radius: 3px; corner-shape: var(--corner-shape);
-  outline: 1px solid var(--scrim);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--pack) 50%, transparent);
-}
 .play-stats { display: contents; }
 .play-mods { text-align: center; }
 .play-acc, .play-miss {
@@ -2424,7 +2413,7 @@ section:has(.play-filter[data-pending]) .plays {
   .pk { padding: 11px 12px; gap: 8px; }
   .pk-top { gap: 8px; }
   .pk-top .gl { min-width: 0; font-size: 22px; }
-  .pk-gem { width: 20px; height: 20px; }
+  .pk-icon { width: 28px; height: 28px; }
 }
 .pk {
   display: flex; flex-direction: column; gap: 10px; padding: 14px 16px;
@@ -2476,26 +2465,26 @@ section:has(.play-filter[data-pending]) .plays {
 a.pk { color: inherit; text-decoration: none; transition: border-color var(--dur-fast); }
 a.pk:hover { border-color: color-mix(in srgb, var(--pack) 55%, var(--border)); }
 
-/* A pack's own page: the profile's tile, larger, under a gem for every pack. */
+/* A pack's own page: the profile's tile, larger, under an icon for every pack. */
 .pk-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
-.pk-strip { display: flex; flex-wrap: wrap; gap: 6px; }
+.pk-strip { display: flex; flex-wrap: wrap; gap: 2px; }
 .pk-strip > * {
-  width: 24px; height: 24px;
-  border-radius: 7px; corner-shape: var(--corner-shape);
-  outline: var(--border-width) solid var(--scrim);
-  transition: opacity var(--dur-fast);
+  padding: 5px;
+  border-radius: 11px; corner-shape: var(--corner-shape);
+  transition: opacity var(--dur-fast), background var(--dur-fast);
 }
 .pk-strip > span { opacity: 0.15; }
 .pk-strip > [data-idle] { opacity: 0.4; }
-.pk-strip > a:hover { opacity: 1; }
+.pk-strip > a:hover { opacity: 1; background: var(--bg-c); }
 .pk-strip > a:focus-visible { outline: 1px solid var(--text-focus); outline-offset: 2px; }
 .pk-strip > [aria-current="page"] {
-  opacity: 1;
-  box-shadow: 0 0 0 2px var(--main-bg), 0 0 0 4px var(--text-focus);
+  opacity: 1; background: var(--bg-d);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-focus) 34%, var(--border));
 }
 .pk-lg { gap: 14px; padding: 22px 24px; }
 .pk-lg .pk-top { gap: 16px; }
 .pk-lg .pk-gem { width: 46px; height: 46px; border-radius: 13px; }
+.pk-lg .pk-icon { width: 64px; height: 64px; }
 .pk-who { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pk-lg .pk-top .gl { font-size: 48px; min-width: 80px; }
 .pk-lg .pk-bar { height: 8px; }
@@ -2504,7 +2493,7 @@ a.pk:hover { border-color: color-mix(in srgb, var(--pack) 55%, var(--border)); }
 
 /*
  * The level up popup. It says what changed, and only when the player asks
- * does it play: the bar fills, the gem bursts at every pack reached, and the
+ * does it play: the bar fills, the icon bursts at every pack reached, and the
  * categories that moved follow. The colour is the main level's pack.
  */
 .lu-backdrop {
@@ -2623,12 +2612,6 @@ a.pk:hover { border-color: color-mix(in srgb, var(--pack) 55%, var(--border)); }
 .lu-list li span { font-family: var(--font-mono); font-size: var(--font-size-small); color: var(--text); white-space: nowrap; }
 .lu-list li em { font-style: normal; font-weight: 700; color: color-mix(in srgb, var(--tint) 65%, var(--text-focus)); }
 @keyframes lu-li { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.lu-dot {
-  display: block; flex: none;
-  border-radius: 6px; corner-shape: var(--corner-shape);
-  outline: var(--border-width) solid var(--scrim);
-}
-.lu-dot[data-empty], .lu-gem[data-empty] { background: transparent; outline: 1.5px dashed var(--border); box-shadow: none; }
 
 .lu-actions { display: flex; justify-content: center; gap: 10px; margin-top: 4px; }
 
@@ -2740,17 +2723,14 @@ a.pk:hover { border-color: color-mix(in srgb, var(--pack) 55%, var(--border)); }
 /* The main level, large. */
 .lu-main { display: flex; flex-direction: column; gap: 16px; }
 .lu-hero { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; }
-.lu-gemwrap { position: relative; width: 76px; height: 76px; flex: none; }
-.lu-gemwrap.sm { width: 20px; height: 20px; }
-.lu-gem {
-  position: absolute; inset: 0;
-  border-radius: 22px; corner-shape: var(--corner-shape);
-  outline: var(--border-width) solid var(--scrim);
-  box-shadow: 0 0 36px color-mix(in srgb, var(--tier) 60%, transparent);
-  transition: box-shadow 0.3s;
+.lu-iconwrap { position: relative; width: 100px; height: 100px; flex: none; }
+.lu-iconwrap.sm { width: 28px; height: 28px; }
+.lu-icon {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  filter: drop-shadow(0 0 13px color-mix(in srgb, var(--tier) 60%, transparent));
 }
-.lu-gemwrap.sm .lu-gem { border-radius: 6px; box-shadow: 0 0 12px color-mix(in srgb, var(--tier) 55%, transparent); }
-.lu-gem.pop { animation: lu-pop 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+.lu-iconwrap.sm .lu-icon:not([data-empty]) { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tier) 50%, transparent)); }
+.lu-icon.pop { animation: lu-pop 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
 @keyframes lu-pop {
   0% { transform: scale(1); }
   30% { transform: scale(1.4) rotate(-6deg); filter: brightness(1.9); }
@@ -2816,7 +2796,7 @@ a.pk:hover { border-color: color-mix(in srgb, var(--pack) 55%, var(--border)); }
 .lu-foot { display: flex; justify-content: space-between; gap: 12px; font-size: var(--font-size-small); color: var(--text); }
 .lu-foot b { color: color-mix(in srgb, var(--next) 70%, var(--text-focus)); }
 
-/* Sparks and a shockwave out of the gem at every pack reached. */
+/* Sparks and a shockwave out of the icon at every pack reached. */
 .burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 2; }
 .burst b {
   position: absolute; left: -46px; top: -46px; width: 92px; height: 92px;
@@ -2864,7 +2844,7 @@ a.pk:hover { border-color: color-mix(in srgb, var(--pack) 55%, var(--border)); }
   .lu-headline { font-size: 44px; }
   .lu-hero { grid-template-columns: auto minmax(0, 1fr); }
   .lu-exp { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 8px; }
-  .lu-gemwrap { width: 60px; height: 60px; }
+  .lu-iconwrap:not(.sm) { width: 76px; height: 76px; }
   .lu-name { font-size: 30px; }
   .lu-cat { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
   .lu-cat-bar { grid-column: 1 / -1; }
@@ -2935,11 +2915,11 @@ table.board tbody tr[data-me] td:first-child { box-shadow: inset 2px 0 0 var(--s
 }
 .b-play-who { color: var(--text-focus); font-weight: 600; }
 .b-play-map { color: var(--text); font-size: var(--font-size-small); }
-.b-play-who span, .b-play-map span:not(.dot) { overflow: hidden; text-overflow: ellipsis; }
-.b-play-who:hover span, .b-play-map:hover span:not(.dot) { text-decoration: underline; }
+.b-play-who span, .b-play-map span { overflow: hidden; text-overflow: ellipsis; }
+.b-play-who:hover span, .b-play-map:hover span { text-decoration: underline; }
 .b-play-map b { flex: none; font-family: var(--font-mono); font-weight: 400; color: var(--text-focus); }
 /* On a phone the table has to fit without scrolling sideways, or the ranked
-   figure ends up off screen: the extras go, and the level keeps its dot. */
+   figure ends up off screen: the extras go, and the level keeps its icon. */
 @media (max-width: 760px) {
   table.board .hide-sm { display: none; }
   table.board tbody td, table.board thead th { padding: 8px 9px; }
@@ -3668,12 +3648,8 @@ input[type="color"] {
 .scl-hero span { display: flex; gap: 1.6cqw; margin-top: 1cqw; }
 .scl-hero u { width: 16cqw; height: 5.4cqw; border-radius: 1.2cqw; background: var(--text-focus); }
 .scl-hero u + u { background: var(--bg-c); border: var(--border-width) solid var(--border); }
-.scl-gems { position: absolute; left: 6cqw; bottom: 5cqw; display: flex; gap: 1.4cqw; }
-.scl-gems i {
-  width: 5cqw; height: 5cqw; border-radius: 1.4cqw;
-  outline: var(--border-width) solid var(--scrim);
-  box-shadow: 0 0.4cqw 1.6cqw -0.4cqw var(--scrim);
-}
+.scl-gems { position: absolute; left: 6cqw; bottom: 4.5cqw; display: flex; gap: 1.2cqw; }
+.scl-gems .rank-icon { width: 6cqw; height: 6cqw; }
 .scl-dim { position: absolute; inset: 0; z-index: 2; background: #000; opacity: 0.55; }
 .scl-auth {
   position: absolute; z-index: 3; left: 50%; top: 12cqw;
@@ -3815,10 +3791,7 @@ input[type="color"] {
   display: flex; flex-direction: column; align-items: center; gap: 0.6cqw;
   font-size: 1.7cqw; color: var(--text-focus); text-shadow: 0 0.1cqw 0.3cqw var(--main-bg);
 }
-.scb-pack i {
-  width: 5.6cqw; height: 5.6cqw; border-radius: 1.6cqw;
-  outline: var(--border-width) solid var(--scrim); box-shadow: 0 0.3cqw 1.4cqw var(--scrim);
-}
+.scb-pack .rank-icon { width: 7cqw; height: 7cqw; filter: drop-shadow(0 0.1cqw 0.6cqw var(--main-bg)); }
 .scb-info {
   flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.4cqw;
   text-shadow: 0 0.1cqw 0.3cqw var(--main-bg), 0 0 1cqw var(--main-bg);
@@ -4057,14 +4030,9 @@ input[type="color"] {
 }
 .sce-label b { font-weight: 400; color: var(--text); }
 .sce-tier { display: flex; align-items: center; gap: 2.2cqw; }
-.sce-gems { position: relative; flex: none; width: 7cqw; height: 7cqw; }
-.sce-gems i {
-  position: absolute; inset: 0; border-radius: 2cqw;
-  outline: var(--border-width) solid var(--scrim);
-  box-shadow: 0 0.4cqw 1.6cqw -0.4cqw var(--scrim);
-}
-.sce-gems i:first-child { opacity: 0; }
-.sce-gems i[data-empty] { background: transparent; outline: 0.2cqw dashed var(--border); box-shadow: none; }
+.sce-gems { position: relative; flex: none; width: 9cqw; height: 9cqw; margin-block: -1cqw; }
+.sce-gems .rank-icon { position: absolute; inset: 0; width: auto; height: auto; }
+.sce-gems .rank-icon:first-child { opacity: 0; }
 .sce-burst {
   position: absolute; inset: 0; border-radius: 50%;
   border: 0.45cqw solid var(--pack); opacity: 0;
@@ -4091,9 +4059,9 @@ input[type="color"] {
 .sce-foot { font-size: 1.8cqw; color: var(--text-dark); }
 .sce-card, .sce-level { animation: sce-in 6s infinite; }
 .sce-gain { animation: sce-gain 6s infinite; }
-.sce-gems i:first-child { animation: sce-from 6s infinite; }
+.sce-gems .rank-icon:first-child { animation: sce-from 6s infinite; }
 .sce-names b:first-child { animation: sce-name-out 6s infinite; }
-.sce-gems i:nth-child(2) { animation: sce-to 6s infinite; }
+.sce-gems .rank-icon:nth-child(2) { animation: sce-to 6s infinite; }
 .sce-names b:last-child { animation: sce-name 6s infinite; }
 .sce-burst { animation: sce-burst 6s infinite; }
 .sce-ribbon { animation: sce-ribbon 6s infinite; }

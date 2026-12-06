@@ -13,7 +13,8 @@ import {
 } from "@/lib/queries";
 import { NO_VOTES, type VoteTally } from "@/lib/votes";
 import { secondsToDrain } from "@/lib/import/parse";
-import { shortCategory, tierByOrder, tierFill } from "@/lib/tiers";
+import { shortCategory, tierByOrder } from "@/lib/tiers";
+import { RankIcon } from "@/components/RankIcon";
 import {
   Flag, GradeLetter, ModIcons, PacingChips, SpecialChip, StaffVoteLink, mapHref,
 } from "@/components/ui";
@@ -264,7 +265,7 @@ function Header({
             <div className="row-tight">
               {map.pack ? <SpecialChip pack={map.pack} /> : null}
               <span className="chip chip-tier">
-                <span className="dot" style={{ background: tierFill(tier) }} />
+                <RankIcon tier={tier} />
                 {tier ? tier.name : "unassigned"}
               </span>
               <ModIcons mod={map.mod} />

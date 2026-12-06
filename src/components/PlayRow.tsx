@@ -2,9 +2,10 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import { RankIcon } from "@/components/RankIcon";
 import { GradeLetter, ModIcons, mapHref } from "@/components/ui";
 import type { Place } from "@/lib/levels";
-import { shortCategory, tierByOrder, tierFill } from "@/lib/tiers";
+import { shortCategory, tierByOrder } from "@/lib/tiers";
 import { timeAgo } from "@/lib/time";
 
 /**
@@ -87,7 +88,7 @@ export function PlayRow({
           {p.version ? <span> [{p.version}]</span> : null}
         </Link>
         <div className="play-sub">
-          <span className="play-gem" style={{ background: tierFill(tier) }} />
+          <RankIcon tier={tier} />
           <span>{tier?.name}</span>
           <span aria-hidden>·</span>
           <span>{p.categories.map((c) => shortCategory(c)).join(" + ")}</span>

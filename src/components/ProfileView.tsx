@@ -14,6 +14,7 @@ import { Flag, GradeLetter, packHref } from "@/components/ui";
 import { LevelBar, SkillRadar } from "@/components/LevelView";
 import { LevelUp, type EarnedPlay } from "@/components/LevelUp";
 import { Medal } from "@/components/Medal";
+import { RankIcon } from "@/components/RankIcon";
 import { achievements, reachedSince, type AchievementState, type PackLevel } from "@/lib/achievements";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { PlayFilter } from "@/components/PlayFilter";
@@ -251,7 +252,7 @@ export async function ProfileView({
           <b className="pf-hardest">
             {hardest ? (
               <>
-                <span className="dot" style={{ background: tierFill(hardest) }} />
+                <RankIcon tier={hardest} size={34} />
                 {hardest.name}
               </>
             ) : (
@@ -396,7 +397,7 @@ export async function ProfileView({
                 style={{ "--pack": t.color, "--fill": tierFill(t) } as CSSProperties}
               >
                 <div className="pk-top">
-                  <span className="pk-gem" style={{ background: tierFill(t) }} />
+                  <RankIcon className="pk-icon" tier={t} size={34} />
                   <span className="pk-name">{t.name}</span>
                   {best ? <GradeLetter grade={best.grade} /> : null}
                 </div>

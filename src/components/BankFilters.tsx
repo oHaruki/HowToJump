@@ -5,6 +5,7 @@ import {
   useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode,
 } from "react";
 import { ChoiceMenu, FacetMenu, type MenuOption } from "@/components/FilterMenu";
+import { RankIcon } from "@/components/RankIcon";
 import { ModIcons } from "@/components/ui";
 import {
   FACET_KEYS, bankPicksFrom, setPicked, type FacetKey, type Picked,
@@ -13,7 +14,7 @@ import { modLabel } from "@/lib/mods";
 import type { SpecialPack } from "@/lib/packs";
 import type { Facets } from "@/lib/queries";
 import {
-  LENGTH_SCALE, SPEED_SCALE, TIERS, bucketRange, isCategory, tierBySlug, tierFill, type Bucket,
+  LENGTH_SCALE, SPEED_SCALE, TIERS, bucketRange, isCategory, tierBySlug, type Bucket,
 } from "@/lib/tiers";
 
 const LABELS: Record<FacetKey, string> = {
@@ -52,7 +53,7 @@ const rangeOf = (scale: Bucket[], v: string, unit = "") => {
 };
 
 /** One applied value as its chip shows it. */
-type Applied = { value: string; label: string; not?: boolean; fill?: string };
+type Applied = { value: string; label: string; not?: boolean; lead?: ReactNode };
 
 /**
  * Filters live in the URL, so a filtered bank can be linked and the server
@@ -143,12 +144,10 @@ export function BankFilters({
   const [open, setOpen] = useState(false);
 
   const specialByKey = (key: string) => special.find((p) => String(p.id) === key);
-  const gem = (fill: string) => <span className="fopt-gem" style={{ background: fill }} />;
-
   const packGroups: Array<{ label?: string; options: MenuOption[] }> = [
     {
       options: TIERS.map((t) => ({
-        value: t.slug, label: t.name, lead: gem(tierFill(t)), n: packCounts[t.slug],
+        value: t.slug, label: t.name, lead: <RankIcon tier={t} size={20} />, n: packCounts[t.slug],
       })),
     },
   ];
@@ -156,7 +155,8 @@ export function BankFilters({
     packGroups.push({
       label: "Special packs",
       options: special.map((p) => ({
-        value: String(p.id), label: p.name, lead: gem(p.color), n: packCounts[String(p.id)],
+        value: String(p.id), label: p.name, n: packCounts[String(p.id)],
+        lead: <span className="fopt-gem" style={{ background: p.color }} />,
       })),
     });
   }
@@ -165,7 +165,11 @@ export function BankFilters({
     if (key !== "pack") return { label: v };
     const tier = tierBySlug(v);
     const pack = tier ? undefined : specialByKey(v);
-    return { label: tier?.name ?? pack?.name ?? v, fill: tier ? tierFill(tier) : pack?.color };
+    if (tier) return { label: tier.name, lead: <RankIcon tier={tier} /> };
+    return {
+      label: pack?.name ?? v,
+      lead: pack ? <span className="dot" style={{ background: pack.color }} /> : undefined,
+    };
   };
 
   const chips: Array<{ key: string; label: string; values: Applied[]; remove: (a: Applied) => void }> = [];
@@ -322,7 +326,7 @@ export function BankFilters({
                     aria-label={(a.not ? "Stop hiding " : "Remove ") + a.label}
                     onClick={() => c.remove(a)}
                   >
-                    {a.fill ? <span className="dot" style={{ background: a.fill }} /> : null}
+                    {a.lead}
                     {a.not ? <em>not</em> : null}
                     <b>{a.label}</b>
                     <span className="fchip-x" aria-hidden="true">&times;</span>

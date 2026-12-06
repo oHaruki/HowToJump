@@ -2,14 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { SpecialPack } from "@/lib/packs";
-import { TIERS, tierBySlug, tierFill } from "@/lib/tiers";
+import { TIERS, tierBySlug } from "@/lib/tiers";
+import { RankIcon } from "@/components/RankIcon";
 
 /**
  * Pack filter as the ladder rather than a list.
  *
  * A native select renders sixteen identical lines of text, which throws away
  * the one thing that makes a pack recognisable. This lays them out four
- * across, in the same bands as the ladder page, each with its own colour,
+ * across, in the same bands as the ladder page, each with its own icon,
  * with any special packs under them.
  *
  * A pack is keyed by its slug on the ladder and by its ID as a string when
@@ -44,7 +45,6 @@ export function PackPicker({
   const wrap = useRef<HTMLDivElement>(null);
   const tier = value ? tierBySlug(value) : null;
   const pack = tier ? null : (special.find((p) => String(p.id) === value) ?? null);
-  const fill = tier ? tierFill(tier) : pack?.color;
 
   useEffect(() => {
     if (!open) return;
@@ -77,7 +77,8 @@ export function PackPicker({
         onClick={() => setOpen((v) => !v)}
       >
         {prefix ? <span className="packpick-pre">{prefix}</span> : null}
-        {fill ? <span className="dot" style={{ background: fill }} /> : null}
+        {tier ? <RankIcon tier={tier} size={20} /> : null}
+        {pack ? <span className="dot" style={{ background: pack.color }} /> : null}
         <span className="packpick-label">{tier?.name ?? pack?.name ?? placeholder}</span>
         <span className="caret" aria-hidden="true" />
       </button>
@@ -105,7 +106,7 @@ export function PackPicker({
                   data-active={String(value === t.slug)}
                   onClick={() => pick(t.slug)}
                 >
-                  <span className="packgrid-gem" style={{ background: tierFill(t) }} />
+                  <RankIcon tier={t} size={38} />
                   <span className="packgrid-name">{t.name}</span>
                   {n != null ? <span className="packgrid-count">{n}</span> : null}
                 </button>

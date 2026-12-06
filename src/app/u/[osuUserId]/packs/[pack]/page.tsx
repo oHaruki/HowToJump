@@ -10,6 +10,7 @@ import { getBank, getProfilePlays, getTierCounts, type ProfilePlay } from "@/lib
 import { profileLists, type ShownPlay } from "@/lib/progress";
 import { gradeRank } from "@/lib/grading";
 import { TIERS, shortCategory, tierBySlug, tierFill } from "@/lib/tiers";
+import { RankIcon } from "@/components/RankIcon";
 import { BankCard } from "@/components/MapList";
 import { GradeLetter, NONE, packHref } from "@/components/ui";
 import { LiveRefresh } from "@/components/LiveRefresh";
@@ -83,10 +84,13 @@ export default async function PackPage({ params }: { params: Params }) {
                   aria-label={t.name}
                   aria-current={t.order === tier.order ? "page" : undefined}
                   data-idle={plays.some((p) => p.tierOrder === t.order) ? undefined : true}
-                  style={{ background: tierFill(t) }}
-                />
+                >
+                  <RankIcon tier={t} size={28} />
+                </Link>
               ) : (
-                <span key={t.slug} title={t.name + ", no maps yet"} style={{ background: tierFill(t) }} />
+                <span key={t.slug} title={t.name + ", no maps yet"}>
+                  <RankIcon tier={t} size={28} />
+                </span>
               ),
             )}
           </nav>
@@ -97,7 +101,7 @@ export default async function PackPage({ params }: { params: Params }) {
           style={{ "--pack": tier.color, "--fill": tierFill(tier) } as CSSProperties}
         >
           <div className="pk-top">
-            <span className="pk-gem" style={{ background: tierFill(tier) }} />
+            <RankIcon className="pk-icon" tier={tier} size={64} />
             <div className="pk-who">
               <h1>{tier.name}</h1>
               <span className="pk-kind">{player.username}</span>

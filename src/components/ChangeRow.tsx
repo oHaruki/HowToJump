@@ -1,8 +1,9 @@
 import type { CSSProperties } from "react";
 import { signedExp, type ChangeView } from "@/lib/changes";
 import { MAIN_LEVEL } from "@/lib/levels";
-import { shortCategory, tierByOrder, tierFill } from "@/lib/tiers";
+import { shortCategory, tierByOrder } from "@/lib/tiers";
 import { timeAgo } from "@/lib/time";
+import { RankIcon } from "@/components/RankIcon";
 
 /** Up, down or level, for colouring a change of EXP. */
 export const signOf = (n: number) => (n > 0 ? "up" : n < 0 ? "down" : "flat");
@@ -66,18 +67,17 @@ function Mark({ change: c }: { change: ChangeView }) {
   if (c.tier) {
     return (
       <span className="chg-mark" aria-hidden>
-        <i style={{ background: tierFill(tierByOrder(c.tier[0])) }} />
+        <RankIcon tier={tierByOrder(c.tier[0])} size={24} />
         <svg className="chg-arrow" viewBox="0 0 8 12">
           <path d="M2 2l4 4-4 4" />
         </svg>
-        <i style={{ background: tierFill(tierByOrder(c.tier[1])) }} />
+        <RankIcon tier={tierByOrder(c.tier[1])} size={24} />
       </span>
     );
   }
-  const tier = tierByOrder(c.map?.tierOrder);
   return (
     <span className="chg-mark" aria-hidden>
-      <i data-empty={tier ? undefined : true} style={tier ? { background: tierFill(tier) } : undefined} />
+      <RankIcon tier={tierByOrder(c.map?.tierOrder)} size={24} />
     </span>
   );
 }

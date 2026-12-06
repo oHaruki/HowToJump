@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { GradeLetter, ModIcons } from "@/components/ui";
 import { BEST_PLAYS, type Level } from "@/lib/levels";
 import { TIERS, tierByName, tierByOrder, tierFill } from "@/lib/tiers";
+import { RankIcon } from "@/components/RankIcon";
 
 /**
  * The how to play page's pictures: small scenes drawn from the site's own
@@ -91,7 +92,7 @@ export function LoginScene({ site }: { site: string }) {
       </div>
       <span className="scl-gems" aria-hidden="true">
         {TIERS.filter((t) => t.order % 2 === 0).map((t) => (
-          <i key={t.slug} style={{ background: tierFill(t) }} />
+          <RankIcon key={t.slug} tier={t} size={48} />
         ))}
       </span>
       <span className="scl-dim" />
@@ -148,7 +149,7 @@ export function BankScene({ maps, pick }: { maps: GuideMap[]; pick: number }) {
             >
               <Art setId={m.setId} kind="cover" className="scb-art" />
               <span className="scb-pack">
-                <i style={{ background: tierFill(tier) }} />
+                <RankIcon tier={tier} size={48} />
                 {tier?.name}
               </span>
               <span className="scb-info">
@@ -345,8 +346,8 @@ export function ExpScene({
         </span>
         <span className="sce-tier">
           <span className="sce-gems">
-            <i data-empty={from ? undefined : true} style={from ? { background: tierFill(from) } : undefined} />
-            <i style={{ background: tierFill(to) }} />
+            <RankIcon tier={from} size={72} />
+            <RankIcon tier={to} size={72} />
             <b className="sce-burst" />
           </span>
           <span className="sce-names">

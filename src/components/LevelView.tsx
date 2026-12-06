@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { levelValue, progressText } from "@/lib/levels";
 import { TIERS, tierByOrder, tierFill } from "@/lib/tiers";
+import { RankIcon } from "@/components/RankIcon";
 
 /**
  * Levels as the profile page shows them: still, at where the player is now.
@@ -50,11 +51,7 @@ export function LevelBar({
     >
       <span className="lvl-label">{label}</span>
       <span className="lvl-tier">
-        <span
-          className="lvl-gem"
-          style={tier ? { background: tierFill(tier) } : undefined}
-          data-empty={tier ? undefined : true}
-        />
+        <RankIcon className="lvl-icon" tier={tier} size={size === "lg" ? 68 : 32} />
         <span className="lvl-name">{tier ? tier.name : "Unranked"}</span>
       </span>
       <span className="lvl-bar">

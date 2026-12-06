@@ -1,8 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { CopyBeatmapId } from "@/components/CopyBeatmapId";
+import { RankIcon } from "@/components/RankIcon";
 import { NONE } from "@/components/ui";
-import { tierByOrder, tierFill } from "@/lib/tiers";
+import { tierByOrder } from "@/lib/tiers";
 
 /**
  * One card, used by every surface that shows a map: art behind, the pack
@@ -193,7 +194,7 @@ export function PackTile({ tierOrder }: { tierOrder: number | null }) {
   const tier = tierByOrder(tierOrder);
   return (
     <div className="packtile">
-      <span className="packtile-gem" style={{ background: tierFill(tier) }} />
+      <RankIcon className="packtile-icon" tier={tier} size={60} />
       <span className="packtile-name">{tier ? tier.name : "unassigned"}</span>
     </div>
   );

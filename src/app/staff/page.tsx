@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { getCoverage, getStaffStats } from "@/lib/queries";
 import { CATEGORIES, TIERS, normalizeCategories, tierByOrder, tierFill } from "@/lib/tiers";
+import { RankIcon } from "@/components/RankIcon";
 import { BEST_PLAYS } from "@/lib/levels";
 import { NONE, StatCard } from "@/components/ui";
 
@@ -86,7 +87,7 @@ export default async function StaffDashboard() {
               return (
                 <div className="prow" key={String(order)}>
                   <div className="prow-name">
-                    <span className="dot" style={{ background: tierFill(t) }} />
+                    <RankIcon tier={t} size={20} />
                     {t ? t.name : "unassigned"}
                   </div>
                   <div className="pbar">
@@ -154,7 +155,7 @@ export default async function StaffDashboard() {
                   <tr key={t.slug}>
                     <td>
                       <span className="row-tight">
-                        <span className="dot" style={{ background: tierFill(t) }} />
+                        <RankIcon tier={t} size={20} />
                         {t.name}
                       </span>
                     </td>

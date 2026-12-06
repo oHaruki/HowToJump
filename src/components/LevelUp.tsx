@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { preload } from "react-dom";
 import { explainShare, type ShareSteps } from "@/lib/grading";
 import { levelValue, progressText, type Place } from "@/lib/levels";
 import { normalizeCategory, shortCategory, tierByOrder, tierFill, type Tier } from "@/lib/tiers";
@@ -10,6 +11,7 @@ import { GradeLetter } from "@/components/ui";
 import { CountUp } from "@/components/CountUp";
 import { ChangeRow, signOf } from "@/components/ChangeRow";
 import { Medal } from "@/components/Medal";
+import { RankIcon, rankIconUrl } from "@/components/RankIcon";
 import type { MedalArt } from "@/lib/achievements";
 
 /**
@@ -267,16 +269,6 @@ export function LevelUp({
   );
 }
 
-function Gem({ tier, size = 18 }: { tier: Tier | null; size?: number }) {
-  return (
-    <span
-      className="lu-dot"
-      data-empty={tier ? undefined : true}
-      style={{ width: size, height: size, background: tier ? tierFill(tier) : undefined }}
-    />
-  );
-}
-
 /** How many readjustments the summary lists before pointing to the bell. */
 const ADJUSTED_SHOWN = 3;
 
@@ -344,7 +336,7 @@ function Summary({
           data-up={main.rankedUp || undefined}
           style={{ "--tint": tierByOrder(main.to.tierOrder)?.color ?? "#777" } as CSSProperties}
         >
-          <Gem tier={tierByOrder(main.to.tierOrder)} />
+          <RankIcon tier={tierByOrder(main.to.tierOrder)} size={26} />
           <b>Main level</b>
           <span>
             {sameTier ? (
@@ -364,7 +356,7 @@ function Summary({
               data-up={c.rankedUp || undefined}
               style={{ "--tint": tier?.color ?? "#777", animationDelay: 120 + i * 70 + "ms" } as CSSProperties}
             >
-              <Gem tier={tier} />
+              <RankIcon tier={tier} size={26} />
               <b>{c.label}</b>
               <span>
                 {c.rankedUp || c.rankedDown ? (
@@ -509,7 +501,7 @@ const SPARKS = Array.from({ length: 18 }, (_, i) => {
   return { dx: Math.cos(a) * d, dy: Math.sin(a) * d, rot: (i * 47) % 360, delay: (i % 4) * 25 };
 });
 
-/** Sparks and a shockwave out of a gem, in the colour of the pack reached. */
+/** Sparks and a shockwave out of an icon, in the colour of the pack reached. */
 function Burst({ small }: { small?: boolean }) {
   const scale = small ? 0.55 : 1;
   return (
@@ -530,6 +522,17 @@ function Burst({ small }: { small?: boolean }) {
       ))}
     </span>
   );
+}
+
+/** The icons' sizes in pixels, the main level's and a category's. */
+const MAIN_ICON = 100;
+const CATEGORY_ICON = 28;
+
+/** Loads the icon of every pack a change passes through. */
+function preloadClimb(change: Change, size: number) {
+  for (let o = (change.from.tierOrder ?? 0) + 1; o <= (change.to.tierOrder ?? 0); o++) {
+    preload(rankIconUrl(tierByOrder(o), size), { as: "image" });
+  }
 }
 
 /**
@@ -562,6 +565,9 @@ function Celebration({
   const page = pages[step];
   const next = () => (step + 1 < pages.length ? setStep(step + 1) : onClose());
   const done = mainDone && catsDone >= moved.length;
+
+  preloadClimb(main, MAIN_ICON);
+  for (const c of moved) preloadClimb(c, CATEGORY_ICON);
 
   if (page === "medals") {
     return <UnlockPage medals={unlocked} last={step === pages.length - 1} onNext={next} onClose={onClose} />;
@@ -632,12 +638,12 @@ function MainFill({ change, skip, onDone }: { change: Change; skip: boolean; onD
     >
       <span className="lu-kicker">Main level</span>
       <div className="lu-hero">
-        <span className="lu-gemwrap">
-          <span
-            key={"gem" + pops}
-            className={"lu-gem" + (pops ? " pop" : "")}
-            style={tier ? { background: tierFill(tier) } : undefined}
-            data-empty={tier ? undefined : true}
+        <span className="lu-iconwrap">
+          <RankIcon
+            key={"icon" + pops}
+            className={"lu-icon" + (pops ? " pop" : "")}
+            tier={tier}
+            size={MAIN_ICON}
           />
           {pops ? <Burst key={"burst" + pops} /> : null}
         </span>
@@ -717,12 +723,12 @@ function CategoryFill({
     >
       <span className="lu-cat-label">{change.label}</span>
       <span className="lu-cat-tier">
-        <span className="lu-gemwrap sm">
-          <span
-            key={"gem" + pops}
-            className={"lu-gem" + (pops ? " pop" : "")}
-            style={tier ? { background: tierFill(tier) } : undefined}
-            data-empty={tier ? undefined : true}
+        <span className="lu-iconwrap sm">
+          <RankIcon
+            key={"icon" + pops}
+            className={"lu-icon" + (pops ? " pop" : "")}
+            tier={tier}
+            size={CATEGORY_ICON}
           />
           {pops ? <Burst key={"burst" + pops} small /> : null}
         </span>
