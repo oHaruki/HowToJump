@@ -378,7 +378,7 @@ export function Loading({ label = "Loading" }: { label?: string }) {
   );
 }
 
-/** The sixteen packs as tiles. Signed in, each opens the player's own pack page; otherwise the bank. */
+/** The sixteen packs as square tiles. Signed in, each opens the player's own pack page; otherwise the bank. */
 export function LadderGrid({
   counts,
   osuUserId,
@@ -397,11 +397,12 @@ export function LadderGrid({
             href={osuUserId ? packHref(osuUserId, t.slug) : "/maps?pack=" + t.slug}
             style={{ "--tier": t.color } as CSSProperties}
           >
-            <RankIcon className="gem-icon" tier={t} size={44} />
+            <RankIcon className="gem-icon" tier={t} size={120} />
             <span className="gem-text">
-              <span className="gem-name">{t.name}</span>
+              <span className="gem-name rank-name">{t.name}</span>
               <span className="gem-meta">
-                {n} {n === 1 ? "entry" : "entries"}
+                {n}
+                <span className="gem-unit"> {n === 1 ? "entry" : "entries"}</span>
               </span>
             </span>
             <span className="gem-order" aria-label={"Pack " + t.order}>
@@ -427,9 +428,10 @@ export function SpecialPackGrid({ packs }: { packs: Array<SpecialPack & { maps: 
         >
           <span className="gem-swatch" style={{ background: p.color }} />
           <span className="gem-text">
-            <span className="gem-name">{p.name}</span>
+            <span className="gem-name rank-name">{p.name}</span>
             <span className="gem-meta">
-              {p.maps} {p.maps === 1 ? "entry" : "entries"}
+              {p.maps}
+              <span className="gem-unit"> {p.maps === 1 ? "entry" : "entries"}</span>
             </span>
           </span>
         </Link>

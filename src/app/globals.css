@@ -593,14 +593,22 @@ tbody tr:hover { background: var(--bg-c); }
 
 /* ---------------------------------------------------------------- ladder */
 
-/* Always four across, so the sheet's bands stay grouped:
-   Stone-Bronze, Silver-Titanium, Topaz-Emerald, Opal-GOAT. */
-.ladder { display: grid; gap: 11px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 760px) { .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* The packs as squares, the icon over the name in the pack's colour: two full rows of eight, or four by four on a narrower screen. */
+.ladder, .pf-packs, .iv-packs {
+  display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%; max-width: 880px;
+}
+@media (min-width: 1300px) {
+  .ladder, .iv-packs { grid-template-columns: repeat(8, minmax(0, 1fr)); max-width: none; }
+}
+@media (min-width: 1600px) {
+  .pf-packs { grid-template-columns: repeat(8, minmax(0, 1fr)); max-width: none; }
+}
+.rank-name { color: color-mix(in oklab, var(--tier, var(--text-focus)) 56%, var(--text-focus)); }
 .gem {
   position: relative; overflow: hidden;
-  display: flex; align-items: center; gap: 11px; text-align: left; width: 100%;
-  padding: 11px 13px; cursor: pointer; font: inherit;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  aspect-ratio: 1; min-width: 0; padding: 8px; text-align: center; cursor: pointer; font: inherit;
   font-size: var(--font-size-body); text-decoration: none;
   background: var(--bg-b); border: var(--border-width) solid var(--border);
   border-radius: var(--surface-radius); corner-shape: var(--corner-shape);
@@ -609,16 +617,16 @@ tbody tr:hover { background: var(--bg-c); }
     transform var(--dur-fast), box-shadow var(--dur-fast);
 }
 /*
- * The pack's own colour, washed in from the swatch end while the pointer is
+ * The pack's own colour, washed up from under the icon while the pointer is
  * on it. Sixteen tiles all wearing their colour at once would be a paint
  * chart; one at a time is the ladder answering back.
  */
 .gem::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   border-radius: inherit; corner-shape: var(--corner-shape);
-  background: linear-gradient(96deg,
+  background: radial-gradient(circle at 50% 42%,
     color-mix(in srgb, var(--tier, var(--accent)) 24%, transparent),
-    transparent 62%);
+    transparent 70%);
   opacity: 0; transition: opacity var(--dur-fast);
 }
 .gem > * { position: relative; z-index: 1; }
@@ -629,7 +637,8 @@ tbody tr:hover { background: var(--bg-c); }
   box-shadow: 0 12px 26px -16px var(--tier, #000);
 }
 .gem:hover::before { opacity: 1; }
-.gem-icon {
+.gem .gem-icon {
+  width: 60%; height: auto; aspect-ratio: 1;
   filter: drop-shadow(0 2px 7px color-mix(in srgb, var(--tier, #000) 40%, transparent));
   transition: transform var(--dur-fast), filter var(--dur-fast);
 }
@@ -640,8 +649,8 @@ tbody tr:hover { background: var(--bg-c); }
 /* A special pack's colour, taking up as much room as an icon. */
 .gem-swatch {
   position: relative; overflow: hidden;
-  width: 34px; height: 34px; flex: none; margin: 5px;
-  border-radius: 9px; corner-shape: var(--corner-shape);
+  width: 46%; aspect-ratio: 1; flex: none; margin: 6%;
+  border-radius: 22%; corner-shape: var(--corner-shape);
   outline: var(--border-width) solid var(--scrim);
   box-shadow: 0 3px 13px -5px color-mix(in srgb, var(--tier, #000) 80%, transparent);
   transition: transform var(--dur-fast), box-shadow var(--dur-fast);
@@ -655,9 +664,9 @@ tbody tr:hover { background: var(--bg-c); }
   transform: scale(1.08) rotate(-3deg);
   box-shadow: 0 6px 18px -5px color-mix(in srgb, var(--tier, #000) 95%, transparent);
 }
-.gem-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.gem-text { display: flex; flex-direction: column; max-width: 100%; }
 .gem-name {
-  color: var(--text-focus); display: block; line-height: 1.25;
+  display: block; font-size: 18px; line-height: 1.25;
   font-family: var(--font-display); font-stretch: 108%; font-weight: 640;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -665,22 +674,24 @@ tbody tr:hover { background: var(--bg-c); }
   font-family: var(--font-mono); font-size: var(--font-size-small);
   color: var(--text-dark); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
-/* The pack's place on the ladder, at the far end. */
-.gem-order {
-  flex: none; margin-left: auto;
+/* The pack's place on the ladder, in the corner. */
+.gem > .gem-order {
+  position: absolute; left: 10px; top: 7px;
   font-family: var(--font-display); font-stretch: 116%;
-  font-size: 22px; font-weight: 760; letter-spacing: -0.02em;
+  font-size: 13px; font-weight: 760; letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: color-mix(in srgb, var(--tier, var(--text)) 48%, var(--bg-d));
   transition: color var(--dur-fast);
 }
 .gem:hover .gem-order { color: color-mix(in srgb, var(--tier, var(--text)) 75%, var(--text-focus)); }
 @media (max-width: 640px) {
-  .ladder { gap: 8px; }
-  .gem { padding: 10px; gap: 9px; }
-  .gem-icon { width: 36px; height: 36px; }
-  .gem-swatch { width: 28px; height: 28px; margin: 4px; border-radius: 8px; }
-  .gem-order { position: absolute; right: 10px; bottom: 9px; font-size: 14px; }
+  .ladder, .pf-packs, .iv-packs { gap: 7px; }
+  .gem { padding: 4px; gap: 2px; }
+  .gem .gem-icon { width: 54%; }
+  .gem-swatch { width: 42%; }
+  .gem-name { font-size: 12.5px; font-stretch: 100%; }
+  .gem-meta { font-size: 11px; line-height: 1.2; }
+  .gem-unit, .gem > .gem-order { display: none; }
 }
 
 /* ---------------------------------------------------------------- grades */
@@ -761,25 +772,23 @@ tbody tr:hover { background: var(--bg-c); }
  */
 
 /*
- * Sixteen packs and what a full combo on each is worth. Four across as
+ * Sixteen packs and what a full combo on each is worth. Shown as square
  * tiles rather than sixteen figures down a column: the pack is the thing
  * being looked up, so the pack is what the eye should land on.
  */
-/* Four across, then two, then one. Every count divides sixteen, so the
-   last row is always as full as the rest. */
-.iv-packs { display: grid; gap: 8px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 1080px) { .iv-packs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .iv-packs { grid-template-columns: minmax(0, 1fr); } }
+.iv-packs { gap: 8px; }
 .iv-pack {
-  display: flex; align-items: center; gap: 10px;
-  padding: 9px 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  aspect-ratio: 1; min-width: 0; padding: 4px;
   background: var(--bg-b);
   border: var(--border-width) solid var(--border);
   border-radius: var(--control-radius); corner-shape: var(--corner-shape);
 }
-.iv-pack-name { color: var(--text-focus); }
-.iv-pack-exp {
-  margin-left: auto; font-size: var(--font-size-small); color: var(--text-dark);
+.iv-pack .rank-icon { width: 54%; height: auto; aspect-ratio: 1; }
+.iv-pack-exp { font-size: var(--font-size-small); line-height: 1.2; color: var(--text-dark); }
+@media (max-width: 640px) {
+  .iv-pack-name { font-size: 12.5px; line-height: 1.2; }
+  .iv-pack-exp { font-size: 11px; }
 }
 
 /*
@@ -1543,14 +1552,14 @@ a.bell-item:hover { --chg-bg: var(--bg-c); }
   border-radius: var(--control-radius); corner-shape: var(--corner-shape);
   box-shadow: var(--box-shadow);
 }
-/* Four across, so the bands read the same way the ladder page does. */
+/* The packs as squares, four across. */
 .packgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .packgrid-item {
   appearance: none; cursor: pointer; font: inherit;
-  display: flex; flex-direction: column; align-items: center; gap: 5px;
-  padding: 9px 4px; color: var(--text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  aspect-ratio: 1; min-width: 0; padding: 4px; color: var(--text);
   background: transparent;
-  border: var(--border-width) solid transparent;
+  border: var(--border-width) solid var(--border);
   border-radius: 9px; corner-shape: var(--corner-shape);
   transition: background var(--dur-fast), border-color var(--dur-fast);
 }
@@ -1565,7 +1574,9 @@ a.bell-item:hover { --chg-bg: var(--bg-c); }
   outline: var(--border-width) solid var(--scrim);
 }
 .packgrid-name { font-size: var(--font-size-small); line-height: 1.2; text-align: center; }
+.packgrid-item .rank-icon { width: 46%; height: auto; aspect-ratio: 1; }
 .packgrid-count {
+  line-height: 1.1;
   font-family: var(--font-mono); font-size: var(--font-size-small);
   color: var(--text-dark); font-variant-numeric: tabular-nums;
 }
@@ -1847,12 +1858,8 @@ a.bell-item:hover { --chg-bg: var(--bg-c); }
 .fmenu-foot .ficon { width: 15px; height: 15px; }
 .fmenu-foot-gap { width: 8px; }
 
-/* Values down the rows, in columns when the list is long. */
+/* Values down the rows, or as squares four across. */
 .fopts { display: flex; flex-direction: column; gap: 1px; }
-.fopts[data-columns] {
-  display: grid; grid-auto-flow: column; column-gap: 4px;
-  grid-template-rows: repeat(var(--rows), auto); grid-auto-columns: minmax(0, 1fr);
-}
 .fopt {
   display: flex; align-items: center;
   border-radius: 8px; corner-shape: var(--corner-shape);
@@ -1930,6 +1937,37 @@ a.bell-item:hover { --chg-bg: var(--bg-c); }
   background: color-mix(in srgb, var(--danger) 16%, transparent);
 }
 @media (hover: none) { .fopt-not { opacity: 0.85; } }
+
+@media (min-width: 721px) { .fmenu-pop:has(.fopts[data-grid]) { width: 440px; } }
+.fopts[data-grid] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+[data-grid] > .fopt {
+  position: relative; aspect-ratio: 1; min-width: 0;
+  border: var(--border-width) solid var(--border);
+}
+[data-grid] > .fopt[data-state="only"] { border-color: color-mix(in srgb, var(--text-focus) 45%, var(--border)); }
+[data-grid] > .fopt[data-state="not"] { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
+[data-grid] .fopt-main {
+  align-self: stretch; flex-direction: column; justify-content: center; gap: 2px;
+  padding: 4px; text-align: center;
+}
+[data-grid] .fopt-main > .rank-icon { width: 46%; height: auto; aspect-ratio: 1; }
+[data-grid] .fopt-gem { width: 34%; height: auto; aspect-ratio: 1; border-radius: 22%; }
+[data-grid] .fopt-box { position: absolute; left: 6px; top: 6px; }
+[data-grid] .fopt-not { position: absolute; right: 1px; top: 1px; width: 28px; height: 28px; margin: 0; }
+[data-grid] .fopt-name { flex: none; max-width: 100%; font-size: var(--font-size-small); line-height: 1.25; }
+[data-grid] .fopt[data-state="not"] .fopt-name { color: color-mix(in srgb, var(--danger) 70%, var(--text-focus)); }
+[data-grid] .fopt[data-empty] .fopt-main { opacity: 0.6; }
+[data-grid] .fopt-n { margin: 0; padding: 0; line-height: 1.1; }
+/* On a phone the tick box shows only once picked, and sits on the corner clear of the icon. */
+@media (max-width: 720px) {
+  [data-grid] .fopt:not([data-state]) .fopt-box { display: none; }
+  [data-grid] .fopt-box { left: 3px; top: 3px; width: 14px; height: 14px; }
+  [data-grid] .fopt-not { right: -1px; top: -1px; width: 24px; height: 24px; }
+  [data-grid] .fopt-not .ficon { width: 14px; height: 14px; }
+  [data-grid] .fopt-main { padding: 2px 1px; gap: 1px; }
+  [data-grid] .fopt-main > .rank-icon { width: 32px; }
+  [data-grid] .fopt-name { font-size: 12px; }
+}
 
 /* One value at a time, ticked. */
 .fchoices { display: flex; flex-direction: column; gap: 1px; min-width: 190px; }
@@ -2405,16 +2443,6 @@ section:has(.play-filter[data-pending]) .plays {
 .more-count { grid-column: 3; justify-self: end; font-family: var(--font-mono); color: var(--text-dark); }
 .more-fail { grid-column: 1 / -1; text-align: center; }
 
-/* Every pack as a tile, each in its own colour. */
-.pf-packs { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 1080px) { .pf-packs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) {
-  .pf-packs { gap: 8px; }
-  .pk { padding: 11px 12px; gap: 8px; }
-  .pk-top { gap: 8px; }
-  .pk-top .gl { min-width: 0; font-size: 22px; }
-  .pk-icon { width: 28px; height: 28px; }
-}
 .pk {
   display: flex; flex-direction: column; gap: 10px; padding: 14px 16px;
   background: color-mix(in srgb, var(--pack) 7%, var(--bg-b));
@@ -2432,6 +2460,21 @@ section:has(.play-filter[data-pending]) .plays {
 .pk-name {
   flex: 1; min-width: 0; color: var(--text-focus); font-weight: 600;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* A profile's tiles: the icon and name in the middle, the grade in the corner, the progress along the bottom. */
+.pf-packs .pk { position: relative; aspect-ratio: 1; min-width: 0; gap: 8px; padding: 10px; }
+.pf-packs .pk-top { flex: 1; min-height: 0; flex-direction: column; justify-content: center; gap: 4px; }
+.pf-packs .pk-icon { width: auto; height: auto; flex: 0 1 112px; aspect-ratio: 1; min-height: 0; }
+.pf-packs .pk-name {
+  flex: none; max-width: 100%;
+  color: color-mix(in oklab, var(--pack) 56%, var(--text-focus));
+}
+.pf-packs .pk-top .gl { position: absolute; top: 8px; right: 12px; min-width: 0; }
+.pf-packs .pk-foot { flex-direction: column; justify-content: center; gap: 5px; }
+.pf-packs .pk-medals { gap: 2px; }
+@media (max-width: 760px) {
+  .pf-packs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pf-packs .pk-top .gl { font-size: 22px; }
 }
 .pk-kind { color: var(--text); font-size: var(--font-size-small); }
 .pk-top .gl { min-width: 56px; text-align: right; font-size: 28px; }

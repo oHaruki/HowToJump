@@ -147,7 +147,8 @@ export function BankFilters({
   const packGroups: Array<{ label?: string; options: MenuOption[] }> = [
     {
       options: TIERS.map((t) => ({
-        value: t.slug, label: t.name, lead: <RankIcon tier={t} size={20} />, n: packCounts[t.slug],
+        value: t.slug, label: t.name, color: t.color, n: packCounts[t.slug],
+        lead: <RankIcon tier={t} size={48} />,
       })),
     },
   ];
@@ -155,7 +156,7 @@ export function BankFilters({
     packGroups.push({
       label: "Special packs",
       options: special.map((p) => ({
-        value: String(p.id), label: p.name, n: packCounts[String(p.id)],
+        value: String(p.id), label: p.name, color: p.color, n: packCounts[String(p.id)],
         lead: <span className="fopt-gem" style={{ background: p.color }} />,
       })),
     });
@@ -245,7 +246,7 @@ export function BankFilters({
             value={picks.pack}
             onChange={(p) => setFacet("pack", p)}
             groups={packGroups}
-            columns={2}
+            grid
           />
           <FacetMenu
             label="Category"

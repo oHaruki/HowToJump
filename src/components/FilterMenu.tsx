@@ -9,6 +9,8 @@ import { NOTHING_PICKED, type Picked } from "@/lib/bank-params";
 export type MenuOption = {
   value: string;
   label: string;
+  /** Colours the label, such as a pack's own colour. */
+  color?: string;
   /** Drawn before the label, such as a pack's gem or a mod's icons. */
   lead?: ReactNode;
   /** A dim note after the label, such as a bucket's range. */
@@ -106,15 +108,15 @@ export function FacetMenu({
   value,
   onChange,
   groups,
-  columns,
+  grid,
 }: {
   label: string;
   value: Picked;
   onChange: (next: Picked) => void;
   /** The options, in titled groups where a list has parts. */
   groups: Array<{ label?: string; options: MenuOption[] }>;
-  /** Columns a long list runs down. */
-  columns?: number;
+  /** Lays the options out as squares, four across. */
+  grid?: boolean;
 }) {
   const stateOf = (v: string) =>
     value.only.includes(v) ? "only" : value.not.includes(v) ? "not" : undefined;
@@ -158,15 +160,7 @@ export function FacetMenu({
           {groups.map((g, i) => (
             <div key={g.label ?? i} className="fmenu-group">
               {g.label ? <span className="lbl fmenu-sub">{g.label}</span> : null}
-              <div
-                className="fopts"
-                data-columns={columns}
-                style={
-                  columns
-                    ? ({ "--rows": Math.ceil(g.options.length / columns) } as CSSProperties)
-                    : undefined
-                }
-              >
+              <div className="fopts" data-grid={grid || undefined}>
                 {g.options.map((o) => {
                   const state = stateOf(o.value);
                   return (
@@ -184,7 +178,12 @@ export function FacetMenu({
                       >
                         <span className="fopt-box" aria-hidden="true" />
                         {o.lead}
-                        <span className="fopt-name">{o.label}</span>
+                        <span
+                          className={"fopt-name" + (o.color ? " rank-name" : "")}
+                          style={o.color ? ({ "--tier": o.color } as CSSProperties) : undefined}
+                        >
+                          {o.label}
+                        </span>
                         {o.hint ? <span className="fopt-hint">{o.hint}</span> : null}
                         {o.n != null ? <span className="fopt-n">{o.n}</span> : null}
                       </button>

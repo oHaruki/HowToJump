@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { BEST_PLAYS } from "@/lib/levels";
 import { MODS, modLabel } from "@/lib/mods";
 import { CATEGORIES, TIERS, shortCategory } from "@/lib/tiers";
@@ -7,14 +8,14 @@ import { RankIcon } from "@/components/RankIcon";
 
 const fmt = (n: number) => n.toLocaleString("en");
 
-/** Every pack and its icon, beside what a full combo on it pays. */
+/** Every pack and its icon, over what a full combo on it pays. */
 export function PackLadder() {
   return (
     <div className="iv-packs">
       {TIERS.map((t) => (
-        <div className="iv-pack" key={t.slug}>
-          <RankIcon tier={t} size={32} />
-          <span className="iv-pack-name">{t.name}</span>
+        <div className="iv-pack" key={t.slug} style={{ "--tier": t.color } as CSSProperties}>
+          <RankIcon tier={t} size={80} />
+          <span className="iv-pack-name rank-name">{t.name}</span>
           <span className="iv-pack-exp num">{fmt(t.exp)}</span>
         </div>
       ))}
