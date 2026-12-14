@@ -96,6 +96,7 @@ html {
 }
 
 body {
+  overflow-x: clip;
   color: var(--text);
   font-family: var(--font-body);
   font-size: var(--font-size-body);
@@ -152,7 +153,14 @@ a, button, summary, [role="button"] { -webkit-tap-highlight-color: transparent; 
 code { font-family: var(--font-mono); font-size: var(--font-size-mono); }
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
-.wrap { width: 100%; max-width: 1700px; margin: 0 auto; padding-inline: var(--gutter); }
+.wrap { width: 100%; max-width: var(--wrap, 1700px); margin: 0 auto; padding-inline: var(--gutter); }
+/* The overview keeps to a narrower column, its nav and footer with it. */
+:root:has(.home) {
+  --gutter: clamp(28px, (100vw - 1312px) / 2, 64px);
+  --home-w: 1560px;
+  --wrap: calc(var(--home-w) + 2 * var(--gutter));
+}
+@media (max-width: 640px) { :root:has(.home) { --gutter: 16px; } }
 
 /* ------------------------------------------------------------------- nav */
 
@@ -164,34 +172,38 @@ code { font-family: var(--font-mono); font-size: var(--font-size-mono); }
   backdrop-filter: blur(10px);
   border-bottom: var(--border-width) solid var(--border);
 }
-.nav-in { display: flex; align-items: center; gap: 16px; height: var(--nav-height); }
+.nav-in { display: flex; align-items: center; gap: 40px; height: var(--nav-height); }
 .brand {
-  display: flex; align-items: center; gap: 9px; flex: none;
-  text-decoration: none; color: var(--text-focus);
+  display: flex; align-items: center; gap: 10px; flex: none;
+  text-decoration: none; color: #f2f3f5;
   font-family: var(--font-display); font-stretch: 112%;
-  font-weight: 760; letter-spacing: -0.015em;
+  font-weight: 800; font-size: 18px; line-height: 1.55;
 }
 .brand-mark {
   width: 24px; height: 24px; flex: none;
-  border-radius: 6px; corner-shape: var(--corner-shape);
-  background: conic-gradient(from 210deg, #8fe3f5, #9b6bd6, #e0115f, #ffd24a, #4fc978, #8fe3f5);
-  outline: var(--border-width) solid var(--border);
+  border-radius: 7px;
+  background: conic-gradient(from 200deg, #5fa6ff, #4ef399, #ffb84d, #f19bc2, #5fa6ff);
   transition: transform var(--dur-fast), box-shadow var(--dur-fast);
 }
 .brand:hover .brand-mark {
   transform: rotate(12deg) scale(1.09);
-  box-shadow: 0 0 17px -3px #8fe3f5a0;
+  box-shadow: 0 0 17px -3px #5fa6ffa0;
 }
-.nav-links { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; }
+.nav-links { display: flex; gap: 30px; overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; }
 .nav-links::-webkit-scrollbar { display: none; }
 .nav-btn {
-  flex: none; color: var(--text); text-decoration: none;
-  padding: 6px 11px; white-space: nowrap;
+  flex: none; color: #d4d6db; text-decoration: none; font-size: 14.5px; line-height: 1.55;
+  padding: 6px 0; white-space: nowrap;
   border-radius: var(--control-radius); corner-shape: var(--corner-shape);
   transition: color var(--dur-fast), background var(--dur-fast);
 }
-.nav-btn:hover { color: var(--text-focus); background: color-mix(in srgb, var(--bg-c) 60%, transparent); }
-.nav-btn[data-active="true"] { color: var(--text-focus); background: var(--bg-c); }
+.nav-btn:hover, .nav-btn[data-active="true"] { color: #fff; }
+.nav .signin {
+  height: auto; padding: 9px 16px; border: 0; border-radius: 10px;
+  color: #111214; background: #f2f3f5;
+  font-size: 14px; font-weight: 600; line-height: 1.55;
+}
+.nav .signin:hover { background: #fff; }
 .nav-tools { display: flex; gap: 6px; flex: none; align-items: center; }
 
 /* Narrow screens fold the section links into a panel under the bar. */
@@ -350,29 +362,310 @@ main { padding-block: 40px 72px; min-height: calc(100vh - var(--nav-height) - 80
 @media (max-width: 640px) { .grid-4 { gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .two-col { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 
-.hero {
-  display: grid; gap: 28px;
-  grid-template-columns: minmax(0, 1.5fr) minmax(320px, 0.8fr);
-  align-items: stretch;
+/* ------------------------------------------------------------------ home */
+
+:root:has(.home) { --main-bg: #111214; --nav-height: 84px; }
+:root:has(.home) body::before { display: none; }
+:root:has(.home) main { max-width: none; padding: 0; }
+/* The bar sits over the hero, and takes a background once the page scrolls past it. */
+:root:has(.home) .nav {
+  position: absolute; left: 0; right: 0;
+  background: none; backdrop-filter: none; border-bottom-color: transparent;
 }
-@media (max-width: 880px) { .hero { grid-template-columns: 1fr; } }
-.hero-copy { display: flex; flex-direction: column; gap: 16px; justify-content: center; }
-.hero h1 {
-  font-size: clamp(42px, 5.2vw, 78px); line-height: 0.96;
-  font-weight: 820; letter-spacing: -0.035em; font-stretch: 116%;
-  max-width: 12ch;
+@supports (animation-timeline: scroll()) {
+  :root:has(.home) .nav {
+    position: fixed;
+    animation: nav-fill linear both; animation-timeline: scroll(root); animation-range: 0 120px;
+  }
 }
-.hero .lede { font-size: 19px; line-height: 1.55; max-width: 46ch; color: var(--text); }
-.hero-cta { margin-top: 6px; }
-.hero-cta .btn { height: 46px; padding-inline: 22px; }
-.hero-facts { margin-top: 18px; max-width: 600px; }
-.hero-facts .stat { padding-block: 12px; flex-basis: 110px; }
-.hero-facts .stat b { font-size: 26px; }
-.hero-facts .stat span { display: block; font-size: 12px; line-height: 1.35; margin-top: 4px; }
+@keyframes nav-fill {
+  to {
+    background: color-mix(in srgb, #111214 90%, transparent);
+    backdrop-filter: blur(12px); border-bottom-color: #ffffff14;
+  }
+}
+:root:has(.home) footer { padding-block: 0; border: 0; font-size: 13px; line-height: 1.55; color: #80848c; }
+:root:has(.home) footer > .row { padding: 28px 0 36px; border-top: 0.5px solid #ffffff14; }
+
+.home {
+  --rail: linear-gradient(90deg, #8a8a8a, #e0712a, #8f989c, #b8783a, #c0c0c0, #f0d959, #e5e4e2, #8fa9b8,
+    #f19bc2, #ffb84d, #ef4a64, #5fa6ff, #4ef399, #b77bdb, #a2f0ff, #c7e9e4);
+  font-size: 15px; line-height: 1.55; color: #a7aab1;
+}
+.home > :not(.home-hero) {
+  position: relative; z-index: 2;
+  width: min(var(--home-w), 100% - 2 * var(--gutter)); margin-inline: auto;
+}
+/* Film grain over the whole page. */
+.home::after {
+  content: ""; position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.home a { color: #d4d6db; text-decoration: none; transition: color 0.2s; }
+.home a:hover { color: #fff; }
+.home h2 {
+  font-family: var(--font-display); font-stretch: 112%; font-weight: 800;
+  font-size: 30px; line-height: 1.55; letter-spacing: -0.01em; color: #f2f3f5;
+}
+.home-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+/* Geist has no arrows, so they come from the system font. */
+.home span[aria-hidden="true"] { font-family: system-ui, sans-serif; }
+.home-head a { font-size: 14px; white-space: nowrap; }
+.home .rank-icon { display: block; }
+
+/* The hero: the newest map's cover, blurred, under the headline and the art. */
+/* Grows a little on tall screens, enough to keep the ladder below the fold. */
+.home-hero { --hero-h: clamp(700px, 100svh - 100px, 860px); position: relative; height: var(--hero-h); }
+/* Runs on under the ladder and fades out there, so the hero has no bottom edge. */
+.home-hero-bg {
+  position: absolute; inset: 0 0 -280px; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent);
+  mask-image: linear-gradient(180deg, #000 50%, transparent);
+}
+.home-hero-bg img {
+  position: absolute; inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); max-width: none;
+  object-fit: cover; filter: blur(48px) saturate(1.3); opacity: 0.42;
+}
+.home-hero-bg::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, #11121466 0%, #111214cc 45%, #111214dd 75%, #111214f2 100%);
+}
+/* A line in the packs' colours under the hero, with their glow below it, faded at both ends. */
+.home-hero::before, .home-hero::after {
+  content: ""; position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none;
+  background: var(--rail);
+}
+.home-hero::after {
+  bottom: 0; height: 1px; opacity: 0.6;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+}
+.home-hero::before {
+  bottom: -80px; height: 160px; opacity: 0.16;
+  -webkit-mask-image: radial-gradient(50% 50% at 50% 50%, #000, transparent);
+  mask-image: radial-gradient(50% 50% at 50% 50%, #000, transparent);
+}
+.home-art {
+  position: absolute; right: calc(max(var(--gutter), 50% - var(--home-w) / 2) - 35px + clamp(0px, (100vw - 1200px) / 2, 270px)); bottom: -40px;
+  height: 760px; width: auto; max-width: none;
+  opacity: 0.9; pointer-events: none; user-select: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent 92%);
+  mask-image: linear-gradient(180deg, #000 58%, transparent 92%);
+}
+.home-copy {
+  position: relative; z-index: 3;
+  width: min(var(--home-w), 100% - 2 * var(--gutter)); margin-inline: auto;
+  padding-top: calc(var(--nav-height) + 80px + (var(--hero-h) - 700px) / 2);
+  display: flex; flex-direction: column; gap: 26px;
+}
+.home-copy h1 {
+  margin: 0; font-family: var(--font-display); font-stretch: 125%; font-weight: 900;
+  font-size: clamp(54px, 7.3vw, 104px); line-height: 0.92; letter-spacing: -0.03em; color: #f2f3f5;
+}
+.home-copy p { max-width: 470px; font-size: 18px; color: #c3c6cc; text-wrap: pretty; }
+.home-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.home a.home-btn {
+  padding: 13px 22px; border-radius: 12px; background: #f2f3f5;
+  color: #111214; font-weight: 600; font-size: 15px;
+}
+.home a.home-btn:hover { color: #111214; }
+.home-btn:active { transform: translateY(1px); }
+.home-more { font-size: 15px; font-weight: 500; }
+
+/* Cards on the page lift on hover, their cover drawn in a little. */
+.home-newest, .fresh, .podium a {
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1), border-color 0.25s, color 0.2s;
+}
+.home-newest:hover, .fresh:hover, .podium a:hover { transform: translateY(-3px); border-color: #ffffff40; }
+.fresh-art {
+  display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; background: #232428;
+  transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.fresh:hover .fresh-art, .home-newest:hover .fresh-art { transform: scale(1.04); }
+.fresh-top { display: block; flex: none; height: 118px; overflow: hidden; }
+
+/* The newest map, over the foot of the art. */
+.home a.home-newest {
+  position: absolute; z-index: 4; right: max(var(--gutter), 50% - var(--home-w) / 2); bottom: 70px; width: 361px;
+  display: block; overflow: hidden; border-radius: 18px;
+  background: #17181bf2; border: 0.5px solid #ffffff26; box-shadow: 0 30px 60px -20px #05060a;
+}
+.home-newest-art { position: relative; height: 112px; }
+.home-newest-icon { position: absolute; top: 76px; left: 18px; filter: drop-shadow(0 6px 12px #000a); }
+.home-newest-body { display: flex; flex-direction: column; gap: 10px; padding: 30px 20px 18px; }
+.home-newest-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.home-newest-top > :first-child { font-family: var(--font-mono); font-size: 11.5px; }
+.home-newest-top > :last-child { font-size: 12px; }
+.home-newest-name { display: block; min-width: 0; }
+.home-newest-name b {
+  display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--font-display); font-stretch: 110%; font-weight: 700;
+  font-size: 22px; line-height: 1.15; color: #f2f3f5;
+}
+.home-newest-name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.home-newest-stats {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px;
+  font-family: var(--font-mono); font-size: 13.5px; color: #e4e6ea;
+}
+.home-newest-stats .dim { color: #a7aab1; }
+
+/* The sixteen packs in a row, a line in their colours through the icons. */
+.home-ladder-band { padding-top: 40px; }
+.home-ladder-band .home-head { margin-bottom: 28px; }
+.home-ladder { position: relative; display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); }
+.home-rail {
+  position: absolute; left: calc(100% / 32); right: calc(100% / 32); top: 36px; height: 2px;
+  background: var(--rail); opacity: 0.35;
+}
+.home-ladder a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.home-ladder .rank-icon { filter: drop-shadow(0 8px 14px #0009); transition: transform 0.3s var(--ease-out); }
+.home-ladder a:hover .rank-icon { transform: translateY(-4px); }
+.home-ladder b { font-family: var(--font-display); font-stretch: 105%; font-weight: 600; font-size: 13.5px; }
+.home-ladder span { font-family: var(--font-mono); font-size: 11.5px; color: #80848c; }
+
+/* Newest maps: one large card, then a grid of small ones. */
+.home-fresh-band { padding-top: 88px; }
+.home-fresh-band .home-head { margin-bottom: 24px; }
+.home-fresh { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 236px; gap: 16px; }
+.home a.fresh {
+  position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  border-radius: 16px; background: #17181b; border: 0.5px solid #ffffff1a;
+}
+.fresh-icon { position: absolute; top: 92px; left: 14px; filter: drop-shadow(0 4px 10px #000c); }
+.fresh-body { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; padding: 22px 16px 14px; }
+.fresh-body > b, .fresh-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fresh-body > b { color: #f2f3f5; font-weight: 600; }
+.fresh-sub { font-size: 12.5px; }
+.fresh-stats {
+  margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px;
+  font-family: var(--font-mono); font-size: 12.5px; color: #e4e6ea;
+}
+.home a.fresh-big { grid-column: span 2; grid-row: span 2; display: block; border-radius: 20px; background: none; border-color: #ffffff1f; }
+.fresh-big > .fresh-art { position: absolute; inset: 0; }
+.fresh-big::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, #11121400 30%, #111214f2 92%);
+}
+.fresh-big-body {
+  position: absolute; left: 28px; right: 28px; bottom: 26px; z-index: 1;
+  display: flex; align-items: flex-end; gap: 18px;
+}
+.fresh-big-body .rank-icon { filter: drop-shadow(0 8px 16px #000c); }
+.fresh-names { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fresh-names b {
+  font-family: var(--font-display); font-stretch: 112%; font-weight: 800;
+  font-size: 34px; line-height: 1.05; color: #fff;
+}
+.fresh-names span { font-size: 14px; color: #c3c6cc; }
+.fresh-big-stats {
+  display: flex; flex-direction: column; align-items: flex-end;
+  font-family: var(--font-mono); color: #fff; white-space: nowrap;
+}
+.fresh-big-stats b { font-size: 26px; font-weight: 400; }
+.fresh-big-stats span { font-size: 13px; color: #c3c6cc; }
+.home a.fresh-more {
+  justify-content: flex-end; gap: 4px; padding: 20px;
+  background: none; border: 0.5px dashed #ffffff33;
+}
+.fresh-more b {
+  font-family: var(--font-display); font-stretch: 112%; font-weight: 800;
+  font-size: 44px; line-height: 1; color: #f2f3f5;
+}
+
+/* The leaderboard's top three on steps, the next seven beside them. */
+.home-board {
+  padding-top: 96px;
+  display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px; align-items: end;
+}
+.home-board .home-head { margin-bottom: 28px; }
+.podium {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: end;
+}
+.home .podium a {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 24px 16px 22px; text-align: center; border-radius: 18px;
+  background: linear-gradient(180deg, var(--glow), #17181b 70%);
+  border: 0.5px solid #ffffff1f;
+}
+.home .podium a[data-first] { padding-bottom: 44px; }
+.podium i {
+  font-style: normal; font-family: var(--font-display); font-stretch: 125%; font-weight: 900;
+  font-size: 40px; line-height: 1; color: transparent; -webkit-text-stroke: 1.5px var(--place);
+}
+.podium-av {
+  display: block; width: 84px; height: 84px; object-fit: cover; background: #232428;
+  border-radius: 26px; box-shadow: 0 12px 24px -8px #000;
+}
+.podium b {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--font-display); font-stretch: 108%; font-weight: 700; font-size: 19px; color: #f2f3f5;
+}
+.podium-level { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.podium-exp { font-family: var(--font-mono); font-size: 14px; color: #e4e6ea; }
+.board-rest { list-style: none; margin: 0; padding: 0; border-top: 0.5px solid #ffffff1f; }
+.board-rest a { display: flex; align-items: center; gap: 14px; padding: 12px 4px; border-bottom: 0.5px solid #ffffff14; }
+.board-rest i { width: 26px; font-style: normal; font-family: var(--font-mono); font-size: 13px; color: #80848c; }
+.board-rest b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: #f2f3f5; }
+.board-exp { width: 100px; text-align: right; font-family: var(--font-mono); font-size: 13.5px; color: #e4e6ea; }
+.board-rest .board-all { padding-top: 14px; }
+.board-rest .board-all a { display: inline; padding: 0; border: 0; font-size: 14px; }
+
+/* The four steps of the guide, each number drawn in outline. */
+.home-steps { padding: 104px 0 40px; }
+.home-steps ol {
+  list-style: none; margin: 0; padding: 32px 0 0; border-top: 0.5px solid #ffffff1f;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px;
+}
+.home-steps a { display: flex; flex-direction: column; gap: 8px; }
+.home-steps i {
+  font-style: normal; font-family: var(--font-display); font-stretch: 125%; font-weight: 900;
+  font-size: 64px; line-height: 1; color: transparent; -webkit-text-stroke: 1.2px var(--step);
+  transition: color 0.3s;
+}
+.home-steps a:hover i { color: color-mix(in srgb, var(--step) 22%, transparent); }
+.home-steps b { font-family: var(--font-display); font-stretch: 108%; font-weight: 700; font-size: 18px; color: #f2f3f5; }
+.home-steps span { max-width: 260px; color: #a7aab1; }
+
+@media (max-width: 1100px) {
+  .home-hero { height: auto; padding-bottom: 40px; }
+  .home-art { display: none; }
+  .home-copy { padding-top: calc(var(--nav-height) + 48px); }
+  .home a.home-newest {
+    position: relative; right: auto; bottom: auto;
+    width: min(420px, 100% - 2 * var(--gutter)); margin: 40px 0 0 max(var(--gutter), 50% - var(--home-w) / 2);
+  }
+  .home-ladder { grid-template-columns: repeat(8, minmax(0, 1fr)); row-gap: 24px; }
+  .home-rail { display: none; }
+  .home-fresh { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-board { grid-template-columns: minmax(0, 1fr); }
+  .home-steps ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 640px) {
-  .hero-cta .btn { flex: 1 1 0; padding-inline: 12px; }
-  .hero-cta .btn:first-child { flex-basis: 100%; }
-  .hero-facts { margin-top: 6px; }
+  .home h2 { font-size: 23px; }
+  .home-copy { padding-top: calc(var(--nav-height) + 24px); }
+  .home-copy p { font-size: 16.5px; }
+  .home-ladder-band { padding-top: 48px; }
+  .home-ladder { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .home-ladder .rank-icon { --size: 60px !important; }
+  .home-fresh-band, .home-board { padding-top: 64px; }
+  .home-fresh { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
+  .home a.fresh { min-height: 220px; }
+  .home a.fresh-big { grid-column: auto; grid-row: auto; min-height: 280px; }
+  .home a.fresh-more { min-height: 0; }
+  .fresh-big-body { left: 18px; right: 18px; bottom: 16px; gap: 12px; }
+  .fresh-big-body .rank-icon { --size: 56px !important; }
+  .fresh-names b { font-size: 24px; }
+  .fresh-big-stats { display: none; }
+  .podium { gap: 8px; }
+  .home .podium a { padding-inline: 6px; }
+  .podium-av { width: 56px; height: 56px; border-radius: 18px; }
+  .podium b { font-size: 15px; }
+  .podium i { font-size: 30px; }
+  .podium-exp { font-size: 12px; }
+  .home-steps { padding-top: 72px; }
+  .home-steps ol { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .home-steps i { font-size: 48px; }
 }
 
 .stat-strip {
@@ -417,53 +710,6 @@ main { padding-block: 40px 72px; min-height: calc(100vh - var(--nav-height) - 80
   font-size: var(--font-size-small); color: var(--text-dark);
   text-transform: uppercase; letter-spacing: var(--letter-label);
 }
-
-.feat {
-  display: flex; flex-direction: column; padding: 0;
-  transition: transform var(--dur-fast), border-color var(--dur-fast),
-    box-shadow var(--dur-fast);
-}
-/*
- * The pack's colour capping the card, which is the only thing on one that
- * says which pack it is before the chips are read. --tier is set at the
- * call site; a card without one keeps the hairline it already had.
- */
-.feat::before {
-  content: ""; position: absolute; inset: 0 0 auto; height: 2px; z-index: 2;
-  background: var(--tier, var(--border)); opacity: 0.85; pointer-events: none;
-}
-.feat:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--text-focus) 24%, var(--border));
-  box-shadow: inset 0 1px 0 #0000003d, 0 18px 40px #00000063;
-}
-.feat-art {
-  width: 100%; aspect-ratio: 400 / 140; object-fit: cover;
-  border-bottom: var(--border-width) solid var(--border);
-  transition: transform 0.6s cubic-bezier(0.22, 0.9, 0.3, 1);
-}
-/* Slow and small: the art moves under the card, it does not zoom. */
-.feat:hover .feat-art { transform: scale(1.04); }
-.feat-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-.feat-title { font-size: 24px; line-height: 1.15; }
-.feat-title a { text-decoration: none; }
-.feat-title a:hover { text-decoration: underline; text-decoration-color: var(--link-underline); }
-.feat-badge {
-  position: absolute; left: 12px; top: 12px; z-index: 2;
-  padding: 2px 9px;
-  font-family: var(--font-mono); font-size: 11.5px;
-  text-transform: uppercase; letter-spacing: var(--letter-label);
-  color: var(--text-focus);
-  background: color-mix(in srgb, var(--main-bg) 72%, transparent);
-  border: var(--border-width) solid var(--border);
-  border-radius: 99px; backdrop-filter: blur(6px);
-}
-/* The six figures on one row. */
-.feat .statline {
-  display: grid; gap: 6px 10px; margin-top: auto;
-  grid-template-columns: repeat(6, auto); justify-content: space-between;
-}
-@media (max-width: 400px) { .feat .statline { grid-template-columns: repeat(3, auto); justify-content: start; column-gap: 22px; } }
 
 /* ----------------------------------------------------------------- chips */
 
@@ -1610,103 +1856,6 @@ a.bell-item:hover { --chg-bg: var(--bg-c); }
 .catpick-item[data-active] { color: var(--text-focus); }
 .catpick-item .chip { margin-left: auto; }
 .packgrid-all[data-active="true"] { background: var(--bg-d); color: var(--text-focus); }
-
-/* -------------------------------------------------------------- hero art */
-
-/*
- * Sits in the space the headline leaves at the right of the copy column,
- * masked so it dissolves into the background rather than ending on an edge.
- */
-.hero-copy { position: relative; }
-.hero-copy > *:not(.hero-art) { position: relative; z-index: 1; }
-.hero-art {
-  position: absolute; right: -40px; bottom: -44px;
-  height: 440px; width: auto; max-width: none;
-  opacity: 0.55; pointer-events: none; user-select: none; z-index: 0;
-  -webkit-mask-image:
-    linear-gradient(90deg, transparent 0%, #000 42%),
-    linear-gradient(0deg, transparent 0%, #000 26%);
-  mask-image:
-    linear-gradient(90deg, transparent 0%, #000 42%),
-    linear-gradient(0deg, transparent 0%, #000 26%);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-}
-/* Too little room beside the text to be anything but clutter. */
-@media (max-width: 1100px) { .hero-art { display: none; } }
-
-/* --------------------------------------------------------------- rotator */
-
-.rotator { position: relative; padding: 0; }
-.rotator-slide { display: flex; flex-direction: column; flex: 1; animation: slide-in var(--dur) var(--ease-out) both; }
-@keyframes slide-in {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: none; }
-}
-.rotator-dots {
-  position: absolute; right: 10px; top: 10px; z-index: 2;
-  display: flex; padding: 0 2px;
-  background: color-mix(in srgb, var(--main-bg) 62%, transparent);
-  backdrop-filter: blur(4px);
-  border-radius: 99px;
-}
-/* A 24px target around a 6px dot. */
-.rotator-dot {
-  appearance: none; border: 0; cursor: pointer; padding: 0; background: none;
-  width: 24px; height: 24px; display: grid; place-items: center;
-  border-radius: 50%;
-}
-.rotator-dot::before {
-  content: ""; width: 6px; height: 6px; border-radius: 50%;
-  background: color-mix(in srgb, var(--text-focus) 35%, transparent);
-  transition: background var(--dur-fast), transform var(--dur-fast);
-}
-.rotator-dot:hover::before { background: var(--text); }
-.rotator-dot[data-active="true"]::before { background: var(--text-focus); transform: scale(1.35); }
-/* The arrows either side of the cover, in a box the art's own shape. */
-.rotator-nav {
-  position: absolute; z-index: 2; inset: 0 0 auto; aspect-ratio: 400 / 140;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0 10px; pointer-events: none;
-}
-.rotator-arrow {
-  appearance: none; cursor: pointer; pointer-events: auto;
-  display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
-  color: var(--text-focus);
-  background: color-mix(in srgb, var(--main-bg) 62%, transparent);
-  backdrop-filter: blur(4px);
-  border: var(--border-width) solid var(--border); border-radius: 50%;
-  opacity: 0.85;
-  transition: opacity var(--dur-fast), background var(--dur-fast), transform var(--dur-fast);
-}
-.rotator-arrow:hover { opacity: 1; background: color-mix(in srgb, var(--main-bg) 85%, transparent); }
-.rotator-arrow:active { transform: scale(0.94); }
-.rotator-arrow svg {
-  width: 18px; height: 18px;
-  fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
-}
-/* Dots under the figures on a phone, clear of the badge. */
-@media (max-width: 640px) {
-  .rotator-dots { top: auto; bottom: 10px; }
-  .rotator .feat-body { padding-bottom: 44px; }
-}
-/*
- * How long this card has left: a line filling across the top, on the same
- * interval and the same pause as the swap. Keyed on the entry, so each card
- * starts it again from nothing.
- */
-.rotator-bar {
-  position: absolute; inset: 0 0 auto; height: 2px; z-index: 3;
-  transform-origin: left; transform: scaleX(0);
-  background: var(--tier, var(--text-focus));
-  animation: rotator-fill linear backwards;
-}
-@keyframes rotator-fill {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-/* The cap is this card's track, so it sits back and lets the fill read. */
-.rotator::before { opacity: 0.24; }
 
 /* --------------------------------------------------------------- bank bar */
 
@@ -3438,47 +3587,6 @@ input[type="color"] {
 }
 @media (max-width: 640px) { .guide-index { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* The guide on the overview: a card for each step, its pack colour along the top. */
-.guide-cards {
-  list-style: none; margin: 0; padding: 0;
-  display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.guide-cards a {
-  position: relative; overflow: hidden; height: 100%;
-  display: flex; flex-direction: column; gap: 12px;
-  padding: 20px 20px 22px;
-  color: var(--text); text-decoration: none;
-  background: var(--bg-b);
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--surface-radius); corner-shape: var(--corner-shape);
-  box-shadow: var(--box-shadow);
-  transition: transform var(--dur-fast), border-color var(--dur-fast), background var(--dur-fast);
-}
-.guide-cards a::before {
-  content: ""; position: absolute; inset: 0 0 auto; height: 3px;
-  background: var(--step-fill);
-}
-.guide-cards a:hover {
-  transform: translateY(-2px); background: var(--bg-c);
-  border-color: color-mix(in srgb, var(--step) 50%, var(--border));
-}
-.guide-card-head { display: flex; align-items: center; gap: 12px; }
-.guide-card-head i {
-  flex: none; display: grid; place-items: center;
-  width: 36px; height: 36px;
-  border-radius: 11px; corner-shape: var(--corner-shape);
-  background: var(--step-fill); color: #111;
-  outline: var(--border-width) solid var(--scrim);
-  font-style: normal; font-family: var(--font-display); font-weight: 800; font-size: 17px;
-}
-.guide-card-head b {
-  font-family: var(--font-display); font-stretch: 112%; font-weight: 700;
-  font-size: 21px; line-height: 1.15; letter-spacing: -0.01em; color: var(--text-focus);
-}
-.guide-card-line { font-size: 15.5px; line-height: 1.5; text-wrap: pretty; }
-@media (max-width: 1100px) { .guide-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .guide-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
-
 /* Rows of equal height, each step's number set off to its text's side of the middle. */
 .guide-steps {
   --gap: 104px; --swing: 72px;
@@ -4174,8 +4282,8 @@ input[type="color"] {
  * to answer a hover.
  */
 .rise-in > *,
-.rise-in .hero-copy > *,
-.rise-in .hero > .feat {
+.rise-in .home-copy > *,
+.rise-in .home-newest {
   animation: rise 0.6s cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
 }
 .rise-in > :nth-child(2) { animation-delay: 110ms; }
@@ -4186,14 +4294,11 @@ input[type="color"] {
 .rise-in > :nth-child(5) { animation-delay: 350ms; }
 .rise-in > :nth-child(n+6) { animation-delay: 430ms; }
 
-/* Inside the hero, the copy leads its own lines in and the card follows.
-   The art is the first child and is decorative, so it is left out of the
-   count below and given a drift of its own instead. */
-.rise-in .hero-copy > :nth-child(2) { animation-delay: 60ms; }
-.rise-in .hero-copy > :nth-child(3) { animation-delay: 130ms; }
-.rise-in .hero-copy > :nth-child(4) { animation-delay: 200ms; }
-.rise-in .hero > .feat { animation-delay: 230ms; }
-.rise-in .hero-copy > h1 { animation: title-in 0.9s var(--ease-out) backwards; }
+/* Inside the hero, the copy leads its own lines in and the card follows. */
+.rise-in .home-copy > :nth-child(2) { animation-delay: 60ms; }
+.rise-in .home-copy > :nth-child(3) { animation-delay: 130ms; }
+.rise-in .home-newest { animation-delay: 260ms; }
+.rise-in .home-copy > h1 { animation: title-in 0.9s var(--ease-out) backwards; }
 @keyframes title-in {
   from { opacity: 0; transform: translateY(0.35em); clip-path: inset(0 0 100% 0); filter: blur(6px); }
   to { opacity: 1; transform: none; clip-path: inset(0 0 -10% 0); filter: none; }
@@ -4204,20 +4309,20 @@ input[type="color"] {
   to { opacity: 1; transform: none; }
 }
 
-/*
- * She is mid leap in the render, so the loop lifts her rather than turning
- * her: the hero breathes, and nothing on it is asking to be looked at.
- */
-.rise-in .hero-art {
-  animation:
-    art-in 1.1s cubic-bezier(0.22, 0.9, 0.3, 1) backwards,
-    art-float 13s 1.1s ease-in-out infinite;
-}
+.rise-in .home-art { animation: art-in 1.1s cubic-bezier(0.22, 0.9, 0.3, 1) backwards; }
 @keyframes art-in {
   from { opacity: 0; transform: translate(22px, 12px) scale(1.04); }
-  to { opacity: 0.55; transform: none; }
+  to { opacity: 0.9; transform: none; }
 }
-@keyframes art-float {
-  0%, 100% { transform: none; }
-  50% { transform: translateY(-10px); }
+
+/* Home to guide: the girl and the button's label move into the guide's art and title. */
+.home-art, .guide-art { view-transition-name: guide-art; }
+.home-btn-label { display: inline-block; view-transition-name: guide-title; }
+.guide-head h1 { width: fit-content; view-transition-name: guide-title; }
+::view-transition-group(guide-art), ::view-transition-group(guide-title) {
+  animation-duration: 0.75s; animation-timing-function: cubic-bezier(0.22, 0.9, 0.3, 1);
 }
+::view-transition-old(root) { animation: vt-out 0.2s ease-in both; }
+::view-transition-new(root) { animation: vt-in 0.55s 0.15s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(14px); } }

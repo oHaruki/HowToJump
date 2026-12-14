@@ -20,7 +20,7 @@ export function AuthButton({
           await signIn("osu", { redirectTo: "/me" });
         }}
       >
-        <button className="tool" type="submit">
+        <button className="tool signin" type="submit">
           <span>
             Sign in<span className="signin-more"> with osu!</span>
           </span>

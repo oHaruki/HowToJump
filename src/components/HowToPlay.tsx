@@ -109,34 +109,6 @@ function StepIndex() {
   );
 }
 
-/** The guide on the overview: a card for each step, each opening the guide there. */
-export function GuideTeaser() {
-  return (
-    <section className="stack-lg">
-      <div className="section-head">
-        <h2>How to play</h2>
-        <p className="lede">
-          Four steps from your first sign in to your first rank up.{" "}
-          <Link href="/how-to-play">Read the guide</Link>
-        </p>
-      </div>
-      <ol className="guide-cards">
-        {GUIDE_STEPS.map((s, i) => (
-          <li key={s.id} style={stepColour(s.pack)}>
-            <Link href={"/how-to-play#" + s.id}>
-              <span className="guide-card-head">
-                <i>{i + 1}</i>
-                <b>{s.title}</b>
-              </span>
-              <span className="guide-card-line">{s.line}</span>
-            </Link>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
 /**
  * The how to play guide: four steps down a line from signing in to a first
  * rank up, each with its picture. The pictures follow the middle of `maps`.

@@ -231,16 +231,6 @@ export function StatCard({ label, value }: { label: string; value: string | numb
   );
 }
 
-/** One figure in a strip of them. The value is a node, so it can animate. */
-export function Stat({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="stat">
-      <b>{value}</b>
-      <span>{label}</span>
-    </div>
-  );
-}
-
 export type MapLike = {
   osuBeatmapId: number;
   osuBeatmapsetId: number | null;

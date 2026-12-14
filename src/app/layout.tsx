@@ -40,12 +40,11 @@ export default async function RootLayout({
 
   // Public destinations only. Personal and staff links live in the avatar menu.
   const links = [
-    { href: "/", label: "Overview" },
-    { href: "/maps", label: "Map bank" },
+    { href: "/", label: "Home" },
+    { href: "/maps", label: "Maps" },
     { href: "/ladder", label: "Packs" },
     { href: "/leaderboard", label: "Leaderboard" },
-    { href: "/info", label: "Info" },
-    { href: "/team", label: "Team" },
+    { href: "/how-to-play", label: "Guide", also: ["/info"] },
   ];
 
   return (
@@ -83,17 +82,8 @@ export default async function RootLayout({
 
         <footer className="wrap">
           <div className="row spread">
-            <span>
-              Project Aim
-              <span className="small" style={{ marginLeft: 10 }}>
-                art by MeiQuing
-              </span>
-            </span>
-            <span>
-              <a href="https://osu.ppy.sh" target="_blank" rel="noopener noreferrer">
-                osu!
-              </a>
-            </span>
+            <span>Project Aim · art by MeiQuing</span>
+            <span>Scores come straight from osu!</span>
           </div>
         </footer>
       </body>

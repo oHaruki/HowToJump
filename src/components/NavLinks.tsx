@@ -4,9 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-type NavLink = { href: string; label: string };
+/** `also` lists other paths that count as this section. */
+type NavLink = { href: string; label: string; also?: string[] };
 
-const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+const under = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+const isActive = (path: string, l: NavLink) => [l.href, ...(l.also ?? [])].some((h) => under(path, h));
 
 /**
  * The section links: in the bar on wide screens, and behind a menu button
@@ -37,7 +39,7 @@ export function NavLinks({ links }: { links: NavLink[] }) {
     <>
       <nav className="nav-links" aria-label="Sections">
         {links.map((l) => (
-          <Link key={l.href} href={l.href} className="nav-btn" data-active={String(isActive(path, l.href))}>
+          <Link key={l.href} href={l.href} className="nav-btn" data-active={String(isActive(path, l))}>
             {l.label}
           </Link>
         ))}
@@ -65,7 +67,7 @@ export function NavLinks({ links }: { links: NavLink[] }) {
                 key={l.href}
                 href={l.href}
                 className="nav-panel-link"
-                data-active={String(isActive(path, l.href))}
+                data-active={String(isActive(path, l))}
                 onClick={() => setOpen(false)}
               >
                 {l.label}
