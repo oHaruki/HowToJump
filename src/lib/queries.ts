@@ -9,6 +9,7 @@ import {
   siteConfig, spotlights, stayVotes, suggestions, userLevels, users,
 } from "@/lib/schema";
 import { DAILY_GAP, addDays, dayKey, pickDaily, type DailyCandidate } from "@/lib/daily";
+import { pickMaps, targetStars, type Target } from "@/lib/recommend";
 import { secondsToDrain } from "@/lib/import/parse";
 import {
   BUILT_IN_ROLES, PLAYER, customRoleId, customRoleKey, isPermission, orderRoles, type RoleView,
@@ -560,6 +561,37 @@ export async function findDailyEntries(q: string, limit = 8): Promise<BankRow[]>
     .orderBy(...bankOrder)
     .limit(limit);
   return shape(rows);
+}
+
+/* -------------------------------------------------------- maps for you */
+
+export type Recommendations = { target: Target; maps: BankRow[] };
+
+/** Ladder maps a player hasn't played, near the star rating their plays point to. */
+export async function getRecommendations(userId: number, seed = 0, count = 6): Promise<Recommendations> {
+  const [plays, [user]] = await Promise.all([
+    getProfilePlays(userId),
+    db.select({ globalRank: users.globalRank }).from(users).where(eq(users.id, userId)),
+  ]);
+  const target = targetStars(plays, user?.globalRank ?? null);
+  const played = new Set(plays.map((p) => p.entryId));
+
+  let maps: BankRow[] = [];
+  for (const spread of [0.6, 1.2, 2.5]) {
+    const rows = await bankFrom()
+      .where(
+        and(
+          eq(entries.isActive, true),
+          onLadder,
+          gte(entries.stars, target.stars - spread),
+          lt(entries.stars, target.stars + spread),
+        ),
+      )
+      .limit(400);
+    maps = pickMaps(shape(rows), target.stars, played, count, seed);
+    if (maps.length >= count) break;
+  }
+  return { target, maps };
 }
 
 /** Some entries by their IDs, in the bank's own order. */

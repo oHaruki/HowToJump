@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { and, eq, isNull } from "drizzle-orm";
 import { auth } from "@/lib/auth";
@@ -14,6 +15,9 @@ import { RankIcon } from "@/components/RankIcon";
 import { BankCard } from "@/components/MapList";
 import { GradeLetter, NONE, packHref } from "@/components/ui";
 import { LiveRefresh } from "@/components/LiveRefresh";
+import { MapTile } from "@/components/MapTile";
+import { ViewSwitch } from "@/components/ViewSwitch";
+import { PACK_VIEW_COOKIE, packView } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
@@ -49,12 +53,14 @@ export default async function PackPage({ params }: { params: Params }) {
   const player = tier ? await findPlayer(osuUserId) : null;
   if (!tier || !player) notFound();
 
-  const [session, maps, plays, counts] = await Promise.all([
+  const [session, maps, plays, counts, jar] = await Promise.all([
     auth(),
     getBank({ packs: { only: [tier.order] } }),
     getProfilePlays(player.id),
     getTierCounts(),
+    cookies(),
   ]);
+  const view = packView(jar.get(PACK_VIEW_COOKIE)?.value);
 
   // Places count across every play, not only this pack's.
   const byEntry = new Map(profileLists(plays, null).recent.map((p) => [p.entryId, p]));
@@ -118,6 +124,30 @@ export default async function PackPage({ params }: { params: Params }) {
       </div>
 
       {maps.length ? (
+        <div className="pk-toolbar">
+          <span className="small">
+            {maps.length} {maps.length === 1 ? "map" : "maps"}, hardest first
+          </span>
+          <ViewSwitch view={view} />
+        </div>
+      ) : null}
+
+      {maps.length && view === "grid" ? (
+        <div className="tile-grid">
+          {maps.map((m) => {
+            const play = byEntry.get(m.entryId);
+            return (
+              <MapTile
+                key={m.entryId}
+                map={m}
+                grade={play?.grade}
+                misses={play?.missCount}
+                muted={!play}
+              />
+            );
+          })}
+        </div>
+      ) : maps.length ? (
         <div className="review-list" style={{ "--pack": tier.color } as CSSProperties}>
           {maps.map((m) => {
             const play = byEntry.get(m.entryId);

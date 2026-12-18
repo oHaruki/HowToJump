@@ -3487,6 +3487,80 @@ table.roles-board { min-width: 820px; }
 .roles-perm b { color: var(--text-focus); font-weight: 600; }
 
 /* ---------------------------------------------------------- special packs */
+/* Maps as tiles: a pack page's grid and the home page's picks. */
+.tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 14px; }
+.tile-grid[data-pending] { opacity: 0.5; transition: opacity 0.2s; }
+a.tile {
+  position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  border-radius: 14px; background: var(--bg-b); border: 1px solid var(--border-soft);
+  color: var(--text-focus); text-decoration: none;
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1), border-color 0.25s;
+}
+a.tile:hover { transform: translateY(-2px); border-color: var(--border); }
+.tile-art { display: block; height: 104px; overflow: hidden; background: var(--bg-d); }
+.tile-img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
+a.tile:hover .tile-img { transform: scale(1.04); }
+.tile[data-muted] .tile-art { filter: grayscale(0.7) brightness(0.6); }
+.tile-icon { position: absolute; top: 78px; left: 12px; filter: drop-shadow(0 4px 10px #000c); }
+.tile-grade {
+  position: absolute; top: 8px; right: 8px; display: flex; align-items: center; gap: 6px;
+  padding: 2px 8px 2px 4px; border-radius: 8px; background: #0d0e10cc;
+  font-family: var(--font-mono); font-size: 11.5px; color: var(--text-focus);
+}
+.tile-grade .gl { font-size: 18px; }
+.tile-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 20px 14px 12px; }
+.tile-body > b, .tile-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-body > b { color: var(--text-strong); font-weight: 600; font-size: 15px; }
+.tile-sub { font-size: 12.5px; color: var(--text); }
+.tile-stats {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin-top: 4px;
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--text-focus);
+}
+
+@media (max-width: 640px) {
+  .tile-grid:not(.home-for-you-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tile-grid:not(.home-for-you-grid) .tile-art { height: 76px; }
+  .tile-grid:not(.home-for-you-grid) .tile-icon { --size: 32px !important; top: 56px; left: 10px; }
+  .tile-grid:not(.home-for-you-grid) .tile-body { padding: 16px 10px 10px; }
+  .tile-grid:not(.home-for-you-grid) .tile-body > b { font-size: 13.5px; }
+  .tile-grid:not(.home-for-you-grid) .tile-stats { font-size: 11.5px; gap: 2px 8px; }
+}
+
+/* The list or grid switch above a pack's maps. */
+.pk-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.view-switch { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--bg-a); border: 1px solid var(--border-soft); }
+.view-switch button {
+  appearance: none; font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border: 0; border-radius: 7px; background: none;
+  font-size: var(--font-size-small); color: var(--text);
+}
+.view-switch button:hover { color: var(--text-focus); }
+.view-switch button[aria-pressed="true"] { background: var(--bg-d); color: var(--text-strong); }
+.view-switch svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.view-switch[data-pending] { opacity: 0.6; }
+
+/* Maps for you, on the home page. */
+.home-for-you { padding-top: 88px; }
+.home-for-you .home-head { align-items: flex-end; margin-bottom: 22px; }
+.home-for-you-line { margin: 2px 0 0; font-size: 14.5px; }
+.home-for-you-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.home a.tile { color: #d4d6db; background: #17181b; border-color: #ffffff1a; border-radius: 16px; }
+.home a.tile:hover { border-color: #ffffff40; }
+.home-shuffle {
+  appearance: none; font: inherit; cursor: pointer; flex: none;
+  padding: 9px 16px; border-radius: 10px; border: 0.5px solid #ffffff33; background: #ffffff0d;
+  font-size: 14px; font-weight: 500; color: #f2f3f5;
+  transition: background 0.2s, border-color 0.2s;
+}
+.home-shuffle:hover { background: #ffffff1a; border-color: #ffffff55; }
+.home-shuffle:active { transform: translateY(1px); }
+.home-shuffle:disabled { opacity: 0.6; cursor: default; }
+@media (max-width: 1100px) { .home-for-you-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .home-for-you { padding-top: 64px; }
+  .home-for-you-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* The map of the day calendar: the month, and the picked day beside it. */
 .dcal { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
 @media (max-width: 1250px) { .dcal { grid-template-columns: minmax(0, 1fr); } }

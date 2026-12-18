@@ -31,7 +31,8 @@ import {
 } from "@/lib/import/parse";
 import {
   ROLE_ORDER_KEY, describeScores, entryName, findDailyEntries, getExistingEntryKeys, getPackVotes,
-  getRole, getRoles, getStayVotes, gradeText, onLadder, type BankRow,
+  getRecommendations, getRole, getRoles, getStayVotes, gradeText, onLadder, type BankRow,
+  type Recommendations,
 } from "@/lib/queries";
 import { dayKey } from "@/lib/daily";
 import { NO_STAY, NO_VOTES, voteFor, type StayTally, type VoteTally } from "@/lib/votes";
@@ -1305,4 +1306,11 @@ export async function addScoreByLink(link: string): Promise<BackfillSummary> {
     added: line ? entryName(line) + " · " + gradeText(line) : "the score",
     improved: result.improved,
   };
+}
+
+/** Another set of map picks for the signed in player. */
+export async function shuffleRecommendations(seed: number): Promise<Recommendations | null> {
+  const session = await auth();
+  if (!session?.userId) return null;
+  return getRecommendations(session.userId, Number.isSafeInteger(seed) ? seed : 0);
 }

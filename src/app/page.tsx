@@ -2,12 +2,14 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import {
-  getBankStats, getDailyMap, getRankings, getRecentEntries, getTierCounts, type BankRow, type DailyMap,
+  getBankStats, getDailyMap, getRankings, getRecentEntries, getRecommendations, getTierCounts, type BankRow,
+  type DailyMap,
 } from "@/lib/queries";
 import { ModIcons, mapHref, packHref } from "@/components/ui";
 import { RankIcon } from "@/components/RankIcon";
 import { ViewLink } from "@/components/ViewLink";
 import { Countdown } from "@/components/Countdown";
+import { ForYou } from "@/components/ForYou";
 import { dayEnd } from "@/lib/daily";
 import { TIERS, tierByOrder, type Tier } from "@/lib/tiers";
 
@@ -64,6 +66,7 @@ export default async function OverviewPage() {
     getRankings("main"),
     getDailyMap(),
   ]);
+  const recs = session?.userId ? await getRecommendations(session.userId) : null;
   const [big, ...small] = latest;
   const top = board.rows.slice(0, BOARD);
   // Second, first, third: the leader stands in the middle.
@@ -130,6 +133,8 @@ export default async function OverviewPage() {
           ))}
         </div>
       </section>
+
+      {recs ? <ForYou initial={recs} /> : null}
 
       {big ? (
         <section className="home-band home-fresh-band">
