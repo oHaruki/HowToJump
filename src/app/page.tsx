@@ -134,7 +134,7 @@ export default async function OverviewPage() {
         </div>
       </section>
 
-      {recs ? <ForYou initial={recs} /> : null}
+      {recs ? <ForYou initial={recs} className="home-band home-for-you" /> : null}
 
       {big ? (
         <section className="home-band home-fresh-band">

@@ -14,7 +14,7 @@ function basisLine({ target }: Recommendations) {
 }
 
 /** Map picks for the signed in player, with a button for another set. */
-export function ForYou({ initial }: { initial: Recommendations }) {
+export function ForYou({ initial, className }: { initial: Recommendations; className?: string }) {
   const [recs, setRecs] = useState(initial);
   const [seed, setSeed] = useState(0);
   const [pending, start] = useTransition();
@@ -28,18 +28,18 @@ export function ForYou({ initial }: { initial: Recommendations }) {
     });
 
   return (
-    <section className="home-band home-for-you" aria-label="Maps for you">
-      <div className="home-head">
+    <section className={"for-you" + (className ? " " + className : "")} aria-label="Maps for you">
+      <div className="for-you-head">
         <div>
           <h2>Maps for you</h2>
-          <p className="home-for-you-line">{basisLine(recs)}</p>
+          <p className="for-you-line">{basisLine(recs)}</p>
         </div>
-        <button className="home-shuffle" type="button" onClick={shuffle} disabled={pending}>
+        <button className="btn btn-sm for-you-shuffle" type="button" onClick={shuffle} disabled={pending}>
           {pending ? "Picking" : "Shuffle"}
         </button>
       </div>
       {recs.maps.length ? (
-        <div className="tile-grid home-for-you-grid" data-pending={pending || undefined}>
+        <div className="tile-grid for-you-grid" data-pending={pending || undefined}>
           {recs.maps.map((m) => (
             <MapTile key={m.entryId} map={m} />
           ))}

@@ -3518,12 +3518,12 @@ a.tile:hover .tile-img { transform: scale(1.04); }
 }
 
 @media (max-width: 640px) {
-  .tile-grid:not(.home-for-you-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .tile-grid:not(.home-for-you-grid) .tile-art { height: 76px; }
-  .tile-grid:not(.home-for-you-grid) .tile-icon { --size: 32px !important; top: 56px; left: 10px; }
-  .tile-grid:not(.home-for-you-grid) .tile-body { padding: 16px 10px 10px; }
-  .tile-grid:not(.home-for-you-grid) .tile-body > b { font-size: 13.5px; }
-  .tile-grid:not(.home-for-you-grid) .tile-stats { font-size: 11.5px; gap: 2px 8px; }
+  .tile-grid:not(.for-you-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tile-grid:not(.for-you-grid) .tile-art { height: 76px; }
+  .tile-grid:not(.for-you-grid) .tile-icon { --size: 32px !important; top: 56px; left: 10px; }
+  .tile-grid:not(.for-you-grid) .tile-body { padding: 16px 10px 10px; }
+  .tile-grid:not(.for-you-grid) .tile-body > b { font-size: 13.5px; }
+  .tile-grid:not(.for-you-grid) .tile-stats { font-size: 11.5px; gap: 2px 8px; }
 }
 
 /* The list or grid switch above a pack's maps. */
@@ -3539,26 +3539,36 @@ a.tile:hover .tile-img { transform: scale(1.04); }
 .view-switch svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .view-switch[data-pending] { opacity: 0.6; }
 
-/* Maps for you, on the home page. */
+/* Maps for you: on the home page and above the map bank. */
+.for-you-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.for-you-head h2 { margin: 0; }
+.for-you-line { margin: 2px 0 0; font-size: var(--font-size-small); color: var(--text); }
+.for-you-shuffle { flex: none; }
 .home-for-you { padding-top: 88px; }
-.home-for-you .home-head { align-items: flex-end; margin-bottom: 22px; }
-.home-for-you-line { margin: 2px 0 0; font-size: 14.5px; }
-.home-for-you-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.home-for-you .for-you-head { margin-bottom: 22px; }
+.home-for-you .for-you-line { font-size: 14.5px; color: inherit; }
+.home-for-you .for-you-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .home a.tile { color: #d4d6db; background: #17181b; border-color: #ffffff1a; border-radius: 16px; }
 .home a.tile:hover { border-color: #ffffff40; }
-.home-shuffle {
-  appearance: none; font: inherit; cursor: pointer; flex: none;
-  padding: 9px 16px; border-radius: 10px; border: 0.5px solid #ffffff33; background: #ffffff0d;
+.home .for-you-shuffle {
+  height: auto; padding: 9px 16px; border-radius: 10px; border: 0.5px solid #ffffff33; background: #ffffff0d;
   font-size: 14px; font-weight: 500; color: #f2f3f5;
-  transition: background 0.2s, border-color 0.2s;
 }
-.home-shuffle:hover { background: #ffffff1a; border-color: #ffffff55; }
-.home-shuffle:active { transform: translateY(1px); }
-.home-shuffle:disabled { opacity: 0.6; cursor: default; }
-@media (max-width: 1100px) { .home-for-you-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.home .for-you-shuffle:hover { background: #ffffff1a; border-color: #ffffff55; }
+.maps-for-you { padding-bottom: 4px; }
+.maps-for-you .for-you-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 1250px) { .maps-for-you .for-you-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.maps-for-you .tile-art { height: 84px; }
+.maps-for-you .tile-icon { --size: 34px !important; top: 62px; }
+@media (max-width: 1100px) { .home-for-you .for-you-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .home-for-you { padding-top: 64px; }
-  .home-for-you-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-for-you .for-you-grid, .maps-for-you .for-you-grid {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 74%; gap: 10px;
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter);
+  }
+  .for-you-grid > .tile { scroll-snap-align: start; }
 }
 
 /* The map of the day calendar: the month, and the picked day beside it. */

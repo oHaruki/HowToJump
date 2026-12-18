@@ -1,9 +1,10 @@
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import { auth } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import {
-  getBankPage, getFacets, getPackVotes, getTierCounts, type BankPage,
+  getBankPage, getFacets, getPackVotes, getRecommendations, getTierCounts, type BankPage,
 } from "@/lib/queries";
 import { bankFiltersFrom, bankPageFrom, bankQueryFrom, type Search } from "@/lib/bank-params";
 import { TIERS } from "@/lib/tiers";
@@ -12,6 +13,10 @@ import { MapList } from "@/components/MapList";
 import { BankFilters } from "@/components/BankFilters";
 import { BankPager } from "@/components/BankPager";
 import { BankCount } from "@/components/BankCount";
+import { ForYou } from "@/components/ForYou";
+import { MapTile } from "@/components/MapTile";
+import { ViewSwitch } from "@/components/ViewSwitch";
+import { PACK_VIEW_COOKIE, packView } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +51,10 @@ export default async function MapsPage({
     <div className="view">
       <SectionHead title="Every judged entry" />
 
+      <Suspense fallback={null}>
+        <Picks />
+      </Suspense>
+
       <BankFilters
         packCounts={packCounts}
         facets={facets}
@@ -70,18 +79,33 @@ async function Maps({
   query: string;
   showAdded: boolean;
 }) {
-  const [b, session] = await Promise.all([bank, auth()]);
+  const [b, session, jar] = await Promise.all([bank, auth(), cookies()]);
   const userId = session?.userId ?? null;
-  const votes = await getPackVotes(b.rows.map((r) => r.entryId), userId);
+  const view = packView(jar.get(PACK_VIEW_COOKIE)?.value);
+  const votes = view === "list" ? await getPackVotes(b.rows.map((r) => r.entryId), userId) : new Map();
   return (
     <>
-      <MapList
-        rows={b.rows}
-        votes={votes}
-        signedIn={userId != null}
-        staff={can(session, "maps.vote")}
-        showAdded={showAdded}
-      />
+      {b.rows.length ? (
+        <div className="pk-toolbar">
+          <span />
+          <ViewSwitch view={view} />
+        </div>
+      ) : null}
+      {view === "grid" && b.rows.length ? (
+        <div className="tile-grid">
+          {b.rows.map((m) => (
+            <MapTile key={m.entryId} map={m} />
+          ))}
+        </div>
+      ) : (
+        <MapList
+          rows={b.rows}
+          votes={votes}
+          signedIn={userId != null}
+          staff={can(session, "maps.vote")}
+          showAdded={showAdded}
+        />
+      )}
       <BankPager
         page={b.page}
         pageCount={b.pageCount}
@@ -91,4 +115,11 @@ async function Maps({
       />
     </>
   );
+}
+
+/** Map picks for the signed in player. */
+async function Picks() {
+  const session = await auth();
+  if (!session?.userId) return null;
+  return <ForYou initial={await getRecommendations(session.userId)} className="maps-for-you" />;
 }
