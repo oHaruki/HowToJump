@@ -1,6 +1,6 @@
 import {
   pgTable, serial, integer, bigint, text, varchar, boolean, timestamp,
-  doublePrecision, numeric, jsonb, uniqueIndex, index, primaryKey,
+  doublePrecision, numeric, jsonb, uniqueIndex, index, primaryKey, date,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -195,6 +195,20 @@ export const stayVotes = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.entryId, t.userId] })],
+);
+
+/** The map of the day, one row per UTC day. */
+export const dailyMaps = pgTable(
+  "daily_maps",
+  {
+    /** "YYYY-MM-DD", UTC. */
+    day: date("day", { mode: "string" }).primaryKey(),
+    entryId: integer("entry_id").notNull().references(() => entries.id, { onDelete: "cascade" }),
+    /** The admin who set the day, null when the daily pick chose it. */
+    byId: integer("by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("daily_maps_entry_idx").on(t.entryId)],
 );
 
 /** Entries an admin pinned to the top of the staff votes page. */

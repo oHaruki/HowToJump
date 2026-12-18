@@ -1,13 +1,14 @@
 import {
-  and, arrayContained, arrayOverlaps, asc, desc, eq, gt, ilike, inArray, isNull, lt, not,
+  and, arrayContained, arrayOverlaps, asc, desc, eq, gt, gte, ilike, inArray, isNull, lt, not,
   notInArray, or, sql as raw, type SQL,
 } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/lib/db";
 import {
-  beatmaps, deletedScores, entries, entryVotes, levelChanges, packs, roles, scores, siteConfig,
-  spotlights, stayVotes, suggestions, userLevels, users,
+  beatmaps, dailyMaps, deletedScores, entries, entryVotes, levelChanges, packs, roles, scores,
+  siteConfig, spotlights, stayVotes, suggestions, userLevels, users,
 } from "@/lib/schema";
+import { DAILY_GAP, addDays, dayKey, pickDaily, type DailyCandidate } from "@/lib/daily";
 import { secondsToDrain } from "@/lib/import/parse";
 import {
   BUILT_IN_ROLES, PLAYER, customRoleId, customRoleKey, isPermission, orderRoles, type RoleView,
@@ -397,6 +398,166 @@ export async function getRecentEntries(limit = 4): Promise<BankRow[]> {
   const rows = await bankFrom()
     .where(and(eq(entries.isActive, true), onLadder))
     .orderBy(desc(entries.createdAt))
+    .limit(limit);
+  return shape(rows);
+}
+
+/* ------------------------------------------------------- map of the day */
+
+export type DailyMap = {
+  day: string;
+  map: BankRow;
+  /** The admin who set the day, null for the daily pick. */
+  byName: string | null;
+  /** Players with a play on it dated that day. */
+  players: number;
+};
+
+export type DailyDay = {
+  day: string;
+  map: BankRow | null;
+  byName: string | null;
+  /** An admin set it. */
+  manual: boolean;
+  /** Not stored yet: what the daily pick would show. */
+  planned: boolean;
+};
+
+/** Listed ladder entries, which the daily pick chooses from. */
+function dailyCandidates(): Promise<DailyCandidate[]> {
+  return db
+    .select({ entryId: entries.id, tierOrder: entries.tierOrder })
+    .from(entries)
+    .where(and(eq(entries.isActive, true), onLadder));
+}
+
+/** Stored days in [from, to). */
+function dailyRows(from: string, to: string) {
+  return db
+    .select({
+      day: dailyMaps.day,
+      entryId: dailyMaps.entryId,
+      byId: dailyMaps.byId,
+      byName: users.username,
+    })
+    .from(dailyMaps)
+    .leftJoin(users, eq(dailyMaps.byId, users.id))
+    .where(and(gte(dailyMaps.day, from), lt(dailyMaps.day, to)))
+    .orderBy(asc(dailyMaps.day));
+}
+
+/**
+ * The map of the day. Stores the daily pick the first time a day is read,
+ * and picks again when the stored map has left the ladder.
+ */
+export async function getDailyMap(day = dayKey()): Promise<DailyMap | null> {
+  const [candidates, [row]] = await Promise.all([dailyCandidates(), dailyRows(day, addDays(day, 1))]);
+  const listed = new Set(candidates.map((c) => c.entryId));
+  let entryId = row && listed.has(row.entryId) ? row.entryId : null;
+  let byName = row && entryId != null ? row.byName : null;
+
+  if (entryId == null) {
+    const recent = await dailyRows(addDays(day, -DAILY_GAP), day);
+    entryId = pickDaily(day, candidates, new Set(recent.map((r) => r.entryId)));
+    if (entryId == null) return null;
+    if (row) {
+      await db
+        .update(dailyMaps)
+        .set({ entryId, byId: null })
+        .where(and(eq(dailyMaps.day, day), eq(dailyMaps.entryId, row.entryId)));
+    } else {
+      await db.insert(dailyMaps).values({ day, entryId }).onConflictDoNothing();
+    }
+    const [stored] = await dailyRows(day, addDays(day, 1));
+    if (stored) ({ entryId, byName } = stored);
+  }
+
+  const [[map], [count]] = await Promise.all([
+    getEntriesByIds([entryId]),
+    db
+      .select({ n: raw<number>`count(distinct ${scores.userId})::int` })
+      .from(scores)
+      .where(
+        and(
+          eq(scores.entryId, entryId),
+          eq(scores.isHidden, false),
+          gte(scores.playedAt, new Date(day + "T00:00:00Z")),
+          lt(scores.playedAt, new Date(addDays(day, 1) + "T00:00:00Z")),
+        ),
+      ),
+  ]);
+  return map ? { day, map, byName, players: count?.n ?? 0 } : null;
+}
+
+/**
+ * Every day in [from, to): stored days as stored, and from today on, the
+ * daily pick for days nobody set, each counting the days before it as recent.
+ */
+export async function getDailyDays(from: string, to: string, today = dayKey()): Promise<DailyDay[]> {
+  const start = from < today ? from : today;
+  const [candidates, stored] = await Promise.all([
+    dailyCandidates(),
+    dailyRows(addDays(start, -DAILY_GAP), to > today ? to : addDays(today, 1)),
+  ]);
+  const listed = new Set(candidates.map((c) => c.entryId));
+
+  const shown = new Map<string, { entryId: number; byName: string | null; manual: boolean; planned: boolean }>();
+  for (const r of stored) {
+    if (r.day < today || r.byId != null || r.day === today) {
+      shown.set(r.day, { entryId: r.entryId, byName: r.byName, manual: r.byId != null, planned: false });
+    }
+  }
+
+  const recent: Array<{ day: string; entryId: number }> = stored
+    .filter((r) => r.day < today)
+    .map((r) => ({ day: r.day, entryId: r.entryId }));
+  for (let day = today; day < to; day = addDays(day, 1)) {
+    const kept = shown.get(day);
+    if (!kept || !listed.has(kept.entryId)) {
+      const floor = addDays(day, -DAILY_GAP);
+      const ids = new Set(recent.filter((r) => r.day >= floor).map((r) => r.entryId));
+      const entryId = pickDaily(day, candidates, ids);
+      if (entryId == null) break;
+      shown.set(day, { entryId, byName: null, manual: false, planned: true });
+    }
+    recent.push({ day, entryId: shown.get(day)!.entryId });
+  }
+
+  const maps = new Map(
+    (await getEntriesByIds([...new Set([...shown.values()].map((s) => s.entryId))])).map((m) => [m.entryId, m]),
+  );
+  const days: DailyDay[] = [];
+  for (let day = from; day < to; day = addDays(day, 1)) {
+    const s = shown.get(day);
+    days.push({
+      day,
+      map: s ? maps.get(s.entryId) ?? null : null,
+      byName: s?.byName ?? null,
+      manual: s?.manual ?? false,
+      planned: s?.planned ?? false,
+    });
+  }
+  return days;
+}
+
+/** Listed ladder entries by beatmap ID, osu! link or name, for the daily calendar. */
+export async function findDailyEntries(q: string, limit = 8): Promise<BankRow[]> {
+  const text = q.trim();
+  if (!text) return [];
+  const id = text.match(/#osu\/(\d+)|\/b(?:eatmaps?)?\/(\d+)|^(\d+)$/);
+  const osuId = id ? Number(id[1] ?? id[2] ?? id[3]) : null;
+  const like = "%" + text + "%";
+  const rows = await bankFrom()
+    .where(
+      and(
+        eq(entries.isActive, true),
+        onLadder,
+        osuId != null
+          ? eq(beatmaps.osuBeatmapId, osuId)
+          : or(ilike(beatmaps.title, like), ilike(beatmaps.version, like), ilike(beatmaps.mapper, like))!,
+      ),
+    )
+    .orderBy(...bankOrder)
     .limit(limit);
   return shape(rows);
 }

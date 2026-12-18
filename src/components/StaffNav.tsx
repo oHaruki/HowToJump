@@ -23,6 +23,7 @@ export function StaffNav({
   if (show.bank) items.push({ href: "/staff/bank", label: "Map bank" });
   if (show.votes) items.push({ href: "/staff/votes", label: "Map votes", badge: waiting });
   if (show.admin) {
+    items.push({ href: "/staff/daily", label: "Map of the day" });
     items.push({ href: "/staff/packs", label: "Special packs" });
     items.push({ href: "/staff/members", label: "Members" });
     items.push({ href: "/staff/roles", label: "Roles" });

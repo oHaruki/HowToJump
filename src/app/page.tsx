@@ -1,16 +1,20 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
-import { getBankStats, getRankings, getRecentEntries, getTierCounts, type BankRow } from "@/lib/queries";
+import {
+  getBankStats, getDailyMap, getRankings, getRecentEntries, getTierCounts, type BankRow, type DailyMap,
+} from "@/lib/queries";
 import { ModIcons, mapHref, packHref } from "@/components/ui";
 import { RankIcon } from "@/components/RankIcon";
 import { ViewLink } from "@/components/ViewLink";
+import { Countdown } from "@/components/Countdown";
+import { dayEnd } from "@/lib/daily";
 import { TIERS, tierByOrder, type Tier } from "@/lib/tiers";
 
 export const dynamic = "force-dynamic";
 
-/** The newest map in the hero, one large card, and seven small ones. */
-const FRESH = 9;
+/** One large card and seven small ones. */
+const FRESH = 8;
 const BOARD = 10;
 
 /** Each pack's colour as text on the dark page, lifted where the pack's own is too dark to read. */
@@ -35,7 +39,6 @@ const PLACES = [
 ];
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en");
-const day = (d: Date) => d.toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" });
 const cover = (setId: number | null) =>
   setId ? "https://assets.ppy.sh/beatmaps/" + setId + "/covers/cover.jpg" : null;
 const mapLine = (m: BankRow) =>
@@ -53,18 +56,19 @@ function Art({ m }: { m: BankRow }) {
 }
 
 export default async function OverviewPage() {
-  const [session, counts, stats, latest, board] = await Promise.all([
+  const [session, counts, stats, latest, board, daily] = await Promise.all([
     auth(),
     getTierCounts(),
     getBankStats(),
     getRecentEntries(FRESH),
     getRankings("main"),
+    getDailyMap(),
   ]);
-  const [newest, big, ...small] = latest;
+  const [big, ...small] = latest;
   const top = board.rows.slice(0, BOARD);
   // Second, first, third: the leader stands in the middle.
   const podium = [top[1], top[0], top[2]].filter(Boolean);
-  const heroCover = newest ? cover(newest.osuBeatmapsetId) : null;
+  const heroCover = daily ? cover(daily.map.osuBeatmapsetId) : null;
 
   return (
     <div className="home rise-in">
@@ -102,7 +106,7 @@ export default async function OverviewPage() {
             </Link>
           </div>
         </div>
-        {newest ? <NewestCard m={newest} /> : null}
+        {daily ? <DailyCard daily={daily} /> : null}
       </section>
 
       <section className="home-band home-ladder-band" aria-label="The ladder">
@@ -260,34 +264,60 @@ export default async function OverviewPage() {
   );
 }
 
-/** The newest map, over the foot of the art. */
-function NewestCard({ m }: { m: BankRow }) {
+/** The map of the day, over the foot of the art. */
+function DailyCard({ daily }: { daily: DailyMap }) {
+  const m = daily.map;
   const tier = tierByOrder(m.tierOrder);
+  const href = mapHref(m.osuBeatmapId, m.mod);
+  const stats = [
+    ["Stars", m.stars?.toFixed(2)],
+    ["BPM", m.bpm != null ? Math.round(m.bpm) : null],
+    ["Length", m.drain],
+    ["AR", m.ar != null ? +m.ar.toFixed(1) : null],
+    ["CS", m.cs != null ? +m.cs.toFixed(1) : null],
+  ] as const;
   return (
-    <Link className="home-newest" href={mapHref(m.osuBeatmapId, m.mod)}>
-      <span className="fresh-top home-newest-art">
+    <article className="home-daily" style={{ "--accent": text(tier) } as CSSProperties}>
+      <Link className="home-daily-art" href={href} tabIndex={-1} aria-hidden="true">
         <Art m={m} />
-      </span>
-      <RankIcon className="home-newest-icon" tier={tier} size={64} title={tier?.name} />
-      <span className="home-newest-body">
-        <span className="home-newest-top">
-          <span style={{ color: text(tier) }}>Newest · {tier?.name}</span>
-          <span>{day(m.createdAt)}</span>
+      </Link>
+      <div className="home-daily-head">
+        <span className="home-daily-label">Map of the day</span>
+        <span className="home-daily-next">
+          Next in <Countdown end={dayEnd(daily.day)} />
         </span>
-        <span className="home-newest-name">
+      </div>
+      <Link className="home-daily-name" href={href}>
+        <RankIcon tier={tier} size={52} title={tier?.name} />
+        <span>
           <b>{m.title}</b>
-          <span>{mapLine(m)}</span>
-        </span>
-        <span className="home-newest-stats">
-          <span>{m.stars?.toFixed(2)}★</span>
-          {m.bpm != null ? <span>{Math.round(m.bpm)} bpm</span> : null}
-          <span>{m.drain}</span>
-          <span className="dim">
-            AR{m.ar} CS{m.cs}
+          <span>
+            <span style={{ color: text(tier) }}>{tier?.name}</span> · {mapLine(m)}
           </span>
-          {m.mod !== "NM" ? <ModIcons mod={m.mod} /> : null}
         </span>
-      </span>
-    </Link>
+        {m.mod !== "NM" ? <ModIcons mod={m.mod} /> : null}
+      </Link>
+      <dl className="home-daily-stats">
+        {stats.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value ?? "–"}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="home-daily-foot">
+        <a className="home-daily-play" href={"osu://b/" + m.osuBeatmapId}>
+          Play in osu!
+        </a>
+        <Link className="home-daily-page" href={href}>
+          Scores <span aria-hidden="true">→</span>
+        </Link>
+        {daily.players ? (
+          <span className="home-daily-meta">
+            {daily.players} {daily.players === 1 ? "player" : "players"} today
+          </span>
+        ) : null}
+      </div>
+    </article>
   );
 }

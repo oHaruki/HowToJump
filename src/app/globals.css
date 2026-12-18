@@ -473,41 +473,73 @@ main { padding-block: 40px 72px; min-height: calc(100vh - var(--nav-height) - 80
 .home-more { font-size: 15px; font-weight: 500; }
 
 /* Cards on the page lift on hover, their cover drawn in a little. */
-.home-newest, .fresh, .podium a {
+.fresh, .podium a {
   transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1), border-color 0.25s, color 0.2s;
 }
-.home-newest:hover, .fresh:hover, .podium a:hover { transform: translateY(-3px); border-color: #ffffff40; }
+.fresh:hover, .podium a:hover { transform: translateY(-3px); border-color: #ffffff40; }
 .fresh-art {
   display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; background: #232428;
   transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
-.fresh:hover .fresh-art, .home-newest:hover .fresh-art { transform: scale(1.04); }
+.fresh:hover .fresh-art { transform: scale(1.04); }
 .fresh-top { display: block; flex: none; height: 118px; overflow: hidden; }
 
-/* The newest map, over the foot of the art. */
-.home a.home-newest {
-  position: absolute; z-index: 4; right: max(var(--gutter), 50% - var(--home-w) / 2); bottom: 70px; width: 361px;
-  display: block; overflow: hidden; border-radius: 18px;
-  background: #17181bf2; border: 0.5px solid #ffffff26; box-shadow: 0 30px 60px -20px #05060a;
+/* The map of the day, over the foot of the art. */
+.home-daily {
+  position: absolute; z-index: 4; right: max(var(--gutter), 50% - var(--home-w) / 2); bottom: 64px; width: 380px;
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 18px;
+  background: #151619f5; border: 0.5px solid #ffffff26; box-shadow: 0 30px 60px -20px #05060a;
+  transition: border-color 0.25s;
 }
-.home-newest-art { position: relative; height: 112px; }
-.home-newest-icon { position: absolute; top: 76px; left: 18px; filter: drop-shadow(0 6px 12px #000a); }
-.home-newest-body { display: flex; flex-direction: column; gap: 10px; padding: 30px 20px 18px; }
-.home-newest-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.home-newest-top > :first-child { font-family: var(--font-mono); font-size: 11.5px; }
-.home-newest-top > :last-child { font-size: 12px; }
-.home-newest-name { display: block; min-width: 0; }
-.home-newest-name b {
+.home-daily:hover { border-color: #ffffff40; }
+.home-daily-art { position: absolute; inset: 0 0 auto; height: 176px; overflow: hidden; }
+.home-daily-art::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, #15161940 0%, #15161999 45%, #151619 100%);
+}
+.home-daily:hover .fresh-art { transform: scale(1.04); }
+.home-daily-head {
+  position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 16px 18px 0; font-size: 12.5px; color: #c3c6cc;
+}
+.home-daily-label {
+  padding: 4px 10px; border-radius: 999px; background: #0d0e10b3; border: 0.5px solid #ffffff26;
+  font-weight: 600; color: #f2f3f5;
+}
+.home-daily-next { font-variant-numeric: tabular-nums; }
+.home-daily-next time { font-family: var(--font-mono); color: #f2f3f5; }
+.home a.home-daily-name {
+  position: relative; display: flex; align-items: center; gap: 14px; min-width: 0;
+  padding: 74px 18px 0;
+}
+.home-daily-name .rank-icon { flex: none; filter: drop-shadow(0 6px 12px #000a); }
+.home-daily-name > span { display: block; min-width: 0; }
+.home-daily-name b {
   display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-family: var(--font-display); font-stretch: 110%; font-weight: 700;
-  font-size: 22px; line-height: 1.15; color: #f2f3f5;
+  font-size: 23px; line-height: 1.2; color: #f2f3f5;
 }
-.home-newest-name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.home-newest-stats {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px;
-  font-family: var(--font-mono); font-size: 13.5px; color: #e4e6ea;
+.home-daily-name > span > span:last-child {
+  display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #a7aab1;
 }
-.home-newest-stats .dim { color: #a7aab1; }
+.home-daily-stats {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 18px 18px 0;
+  border-block: 0.5px solid #ffffff1f;
+}
+.home-daily-stats > div { padding: 10px 0 10px 12px; border-left: 0.5px solid #ffffff1f; }
+.home-daily-stats > div:first-child { padding-left: 0; border-left: 0; }
+.home-daily-stats dt { font-size: 11px; color: #80848c; }
+.home-daily-stats dd { margin: 2px 0 0; font-family: var(--font-mono); font-size: 14.5px; color: #f2f3f5; }
+.home-daily-foot { display: flex; align-items: center; gap: 16px; padding: 16px 18px 18px; }
+.home a.home-daily-play {
+  padding: 9px 16px; border-radius: 10px; background: #f2f3f5; color: #111214; font-weight: 600; font-size: 14px;
+}
+.home a.home-daily-play:hover { background: #fff; color: #111214; }
+.home-daily-play:active { transform: translateY(1px); }
+.home-daily-page { font-size: 14px; font-weight: 500; }
+.home-daily-meta { margin-left: auto; font-size: 12.5px; }
+.home-daily-name > span { flex: 1; }
+.home-daily-name .mods { flex: none; }
 
 /* The sixteen packs in a row, a line in their colours through the icons. */
 .home-ladder-band { padding-top: 40px; }
@@ -631,7 +663,7 @@ main { padding-block: 40px 72px; min-height: calc(100vh - var(--nav-height) - 80
   .home-hero { height: auto; padding-bottom: 40px; }
   .home-art { display: none; }
   .home-copy { padding-top: calc(var(--nav-height) + 48px); }
-  .home a.home-newest {
+  .home-daily {
     position: relative; right: auto; bottom: auto;
     width: min(420px, 100% - 2 * var(--gutter)); margin: 40px 0 0 max(var(--gutter), 50% - var(--home-w) / 2);
   }
@@ -3455,6 +3487,57 @@ table.roles-board { min-width: 820px; }
 .roles-perm b { color: var(--text-focus); font-weight: 600; }
 
 /* ---------------------------------------------------------- special packs */
+/* The map of the day calendar: the month, and the picked day beside it. */
+.dcal { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+@media (max-width: 1250px) { .dcal { grid-template-columns: minmax(0, 1fr); } }
+.dcal-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.dcal-bar b { min-width: 150px; text-align: center; color: var(--text-strong); font-size: 18px; }
+.dcal-key { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.dcal-key i { width: 10px; height: 10px; border-radius: 3px; margin-left: 8px; }
+.dcal-key i[data-kind="manual"] { background: var(--warning); }
+.dcal-key i[data-kind="auto"] { border: 1px solid var(--text-dark); }
+.dcal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.dcal-wd { padding: 0 4px 2px; font-size: 11.5px; }
+.dcal-day {
+  appearance: none; font: inherit; cursor: pointer; text-align: left;
+  position: relative; overflow: hidden; height: 104px; padding: 8px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  color: var(--text-focus); background: var(--bg-a); border: 1px solid var(--border-soft); border-radius: 10px;
+  transition: border-color var(--dur-fast);
+}
+.dcal-day:hover { border-color: var(--border); }
+.dcal-art { display: block; background: center / cover no-repeat; pointer-events: none; }
+.dcal-day .dcal-art { position: absolute; inset: 0; opacity: 0.32; }
+.dcal-day > span:not(.dcal-art) { position: relative; }
+.dcal-day[data-out] { opacity: 0.4; }
+.dcal-day[data-past] .dcal-art { opacity: 0.16; filter: grayscale(0.6); }
+.dcal-day[data-kind="manual"] { border-color: color-mix(in srgb, var(--warning) 55%, transparent); }
+.dcal-day[data-picked] { border-color: var(--text-strong); box-shadow: 0 0 0 1px var(--text-strong); }
+.dcal-num { font-family: var(--font-mono); font-size: 13px; font-weight: 600; }
+.dcal-day[data-today] .dcal-num {
+  align-self: flex-start; padding: 0 7px; border-radius: 6px; background: var(--text-strong); color: var(--main-bg);
+}
+.dcal-map { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12.5px; text-shadow: 0 1px 3px #000; }
+.dcal-map .rank-icon { flex: none; }
+.dcal-map > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dcal-panel { position: sticky; top: 80px; }
+.dcal-date { margin: 2px 0 0; font-size: 20px; color: var(--text-strong); }
+.dcal-pick { position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--border-soft); }
+.dcal-pick .dcal-art { height: 96px; }
+.dcal-pick-body { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.dcal-pick-body > div { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.dcal-pick-body b { color: var(--text-strong); }
+.dcal-found { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dcal-found li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border-soft); }
+.dcal-found li > span { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.dcal-found b, .dcal-found .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dcal-found b { color: var(--text-focus); font-weight: 500; }
+@media (max-width: 640px) {
+  .dcal-day { height: 64px; padding: 5px; }
+  .dcal-map > span { display: none; }
+  .dcal-key { display: none; }
+}
+
 
 .packs-list { display: flex; flex-direction: column; gap: 10px; }
 .packs-item { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -4283,7 +4366,7 @@ input[type="color"] {
  */
 .rise-in > *,
 .rise-in .home-copy > *,
-.rise-in .home-newest {
+.rise-in .home-daily {
   animation: rise 0.6s cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
 }
 .rise-in > :nth-child(2) { animation-delay: 110ms; }
@@ -4297,7 +4380,7 @@ input[type="color"] {
 /* Inside the hero, the copy leads its own lines in and the card follows. */
 .rise-in .home-copy > :nth-child(2) { animation-delay: 60ms; }
 .rise-in .home-copy > :nth-child(3) { animation-delay: 130ms; }
-.rise-in .home-newest { animation-delay: 260ms; }
+.rise-in .home-daily { animation-delay: 260ms; }
 .rise-in .home-copy > h1 { animation: title-in 0.9s var(--ease-out) backwards; }
 @keyframes title-in {
   from { opacity: 0; transform: translateY(0.35em); clip-path: inset(0 0 100% 0); filter: blur(6px); }

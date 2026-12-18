@@ -134,6 +134,13 @@
       "when": 1794378696104,
       "tag": "0018_play_exp",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797583884017,
+      "tag": "0019_daily_maps",
+      "breakpoints": true
     }
   ]
 }

@@ -5,7 +5,7 @@ import { and, eq, inArray, or, sql as rawSql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import {
-  auditLog, beatmaps, deletedScores, entries, entryVotes, packs, roles, scores, siteConfig,
+  auditLog, beatmaps, dailyMaps, deletedScores, entries, entryVotes, packs, roles, scores, siteConfig,
   spotlights, stayVotes, suggestionBatches, suggestions, users, type Suggestion,
 } from "@/lib/schema";
 import { auth, requireAdmin, requirePermission, requireTeamMember } from "@/lib/auth";
@@ -30,9 +30,10 @@ import {
   classify, parsePaste, rowFromLink, secondsToDrain, type ParsedRow,
 } from "@/lib/import/parse";
 import {
-  ROLE_ORDER_KEY, describeScores, entryName, getExistingEntryKeys, getPackVotes, getRole, getRoles,
-  getStayVotes, gradeText,
+  ROLE_ORDER_KEY, describeScores, entryName, findDailyEntries, getExistingEntryKeys, getPackVotes,
+  getRole, getRoles, getStayVotes, gradeText, onLadder, type BankRow,
 } from "@/lib/queries";
+import { dayKey } from "@/lib/daily";
 import { NO_STAY, NO_VOTES, voteFor, type StayTally, type VoteTally } from "@/lib/votes";
 import type { ChangeDetail } from "@/lib/changes";
 import { announceEntries } from "@/lib/discord";
@@ -1070,6 +1071,52 @@ export async function unspotlightEntry(entryId: number) {
   await db.delete(spotlights).where(eq(spotlights.entryId, entryId));
   await record(admin.id, admin.name ?? undefined, "entry.unspotlight", "entry", entryId);
   revalidatePath("/staff", "layout");
+}
+
+/** Listed ladder entries matching a beatmap ID, link or name, for the daily calendar. */
+export async function searchDailyEntries(q: string): Promise<BankRow[]> {
+  await requireAdmin();
+  return findDailyEntries(String(q ?? "").slice(0, 200));
+}
+
+/** A day from today on, as "YYYY-MM-DD", or null. */
+function editableDay(day: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day))) return null;
+  return day >= dayKey() ? day : null;
+}
+
+/** Sets the map of the day for today or a later day. */
+export async function setDailyMap(day: string, entryId: number): Promise<{ error?: string }> {
+  const admin = await requireAdmin();
+  const d = editableDay(String(day));
+  if (!d) return { error: "Past days can't be changed." };
+  if (!Number.isSafeInteger(entryId)) return { error: "That map isn't in the bank" };
+  const [row] = await db
+    .select({ id: entries.id })
+    .from(entries)
+    .where(and(eq(entries.id, entryId), eq(entries.isActive, true), onLadder));
+  if (!row) return { error: "Only maps on the ladder can be the map of the day." };
+
+  await db
+    .insert(dailyMaps)
+    .values({ day: d, entryId, byId: admin.id })
+    .onConflictDoUpdate({ target: dailyMaps.day, set: { entryId, byId: admin.id, createdAt: new Date() } });
+  await record(admin.id, admin.name ?? undefined, "daily.set", "entry", entryId, { day: d });
+  revalidatePath("/staff/daily");
+  revalidatePath("/");
+  return {};
+}
+
+/** Hands a day back to the daily pick. */
+export async function clearDailyMap(day: string): Promise<{ error?: string }> {
+  const admin = await requireAdmin();
+  const d = editableDay(String(day));
+  if (!d) return { error: "Past days can't be changed." };
+  await db.delete(dailyMaps).where(eq(dailyMaps.day, d));
+  await record(admin.id, admin.name ?? undefined, "daily.clear", "day", null, { day: d });
+  revalidatePath("/staff/daily");
+  revalidatePath("/");
+  return {};
 }
 
 /**
