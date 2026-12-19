@@ -125,7 +125,7 @@ export function Shop({
               />
             ) : (
               <>
-                <div className="banner" />
+                <div className="gen-banner" />
                 {shown.effect ? <Particles kind={shown.effect} /> : null}
               </>
             )}

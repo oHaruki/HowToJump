@@ -9,6 +9,7 @@ import { AuthButton } from "@/components/AuthButton";
 import { ChangesBell } from "@/components/ChangesBell";
 import { NavLinks } from "@/components/NavLinks";
 import { SITE_NAME } from "@/lib/site";
+import { menuState } from "@/lib/wallet";
 
 const sans = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-geist" });
 const mono = Geist_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-geist-mono" });
@@ -42,7 +43,9 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const session = await auth();
-  const bell = session?.userId ? await getBell(session.userId) : null;
+  const [bell, menu] = session?.userId
+    ? await Promise.all([getBell(session.userId), menuState(session.userId)])
+    : [null, null];
 
   // Public destinations only. Personal and staff links live in the avatar menu.
   const links = [
@@ -77,6 +80,9 @@ export default async function RootLayout({
                         image: session.user?.image ?? null,
                         roleName: session.roleNames.join(" · ") || PLAYER.name,
                         osuUserId: session.osuUserId,
+                        look: menu?.look ?? {},
+                        tierOrder: menu?.mainTier ?? null,
+                        points: menu?.points ?? 0,
                       }
                     : null
                 }

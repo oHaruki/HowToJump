@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { bannerSvg } from "@/lib/banners";
 import "./cosmetics.css";
 
@@ -40,6 +40,7 @@ export function Banner({
   effect,
   uid,
   count,
+  still = false,
 }: {
   id: string;
   c1: string;
@@ -49,9 +50,16 @@ export function Banner({
   /** Keeps this banner's SVG ids apart from others on the page. */
   uid: string;
   count?: number;
+  /** Drawn after load and kept still, for banners shown many times on a page. */
+  still?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const svg = useMemo(() => bannerSvg(id, { c1, c2, seed }, uid), [id, c1, c2, seed, uid]);
+  const [ready, setReady] = useState(!still);
+  useEffect(() => setReady(true), []);
+  const svg = useMemo(
+    () => (ready ? bannerSvg(id, { c1, c2, seed }, uid, still) : ""),
+    [ready, id, c1, c2, seed, uid, still],
+  );
 
   // SMIL ignores the reduced motion setting, so it is paused here.
   useEffect(() => {
@@ -61,7 +69,7 @@ export function Banner({
 
   return (
     <>
-      <div ref={ref} className="banner" dangerouslySetInnerHTML={{ __html: svg }} />
+      <div ref={ref} className={"gen-banner" + (still ? " gen-still" : "")} dangerouslySetInnerHTML={{ __html: svg }} />
       {effect ? <Particles kind={effect} count={count} /> : null}
     </>
   );

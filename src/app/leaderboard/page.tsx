@@ -14,6 +14,9 @@ import { RankIcon } from "@/components/RankIcon";
 import { Flag, GradeLetter, SectionHead, mapHref } from "@/components/ui";
 import { BankPager } from "@/components/BankPager";
 import { LiveRefresh } from "@/components/LiveRefresh";
+import { cleanLook } from "@/lib/cosmetics";
+import { Banner } from "@/components/Banner";
+import "./leaderboard.css";
 import { PlayerName } from "@/components/PlayerName";
 
 export const dynamic = "force-dynamic";
@@ -219,6 +222,22 @@ function Avatar({ url }: { url: string | null }) {
   );
 }
 
+/** A count in the stats columns, dimmed when it is zero. */
+function Stat({ n }: { n: number }) {
+  return <td className={"r hide-sm" + (n ? "" : " b-zero")}>{fmt(n)}</td>;
+}
+
+/** A player's banner, faded behind their row. */
+function RowBanner({ look, uid }: { look: unknown; uid: string }) {
+  const l = cleanLook(look);
+  if (!l.banner || !l.b1 || !l.b2 || !l.seed) return null;
+  return (
+    <span className="lb-ban" aria-hidden="true">
+      <Banner id={l.banner} c1={l.b1} c2={l.b2} seed={l.seed} uid={uid} still />
+    </span>
+  );
+}
+
 function RankTable({
   rows,
   tallies,
@@ -229,8 +248,8 @@ function RankTable({
   me: number | null;
 }) {
   return (
-    <div className="table-wrap">
-      <table className="board">
+    <div className="table-wrap lb-wrap">
+      <table className="board lb">
         <thead>
           <tr>
             <th className="b-rank">#</th>
@@ -250,8 +269,17 @@ function RankTable({
             const tier = tierByOrder(r.tierOrder);
             const next = tierByOrder(tier ? tier.order + 1 : 1);
             return (
-              <tr key={r.userId} data-me={r.userId === me || undefined} data-top={r.rank <= 3 ? r.rank : undefined}>
-                <td className="b-rank">#{fmt(r.rank)}</td>
+              <tr
+                key={r.userId}
+                data-banner={cleanLook(r.look).banner ? true : undefined}
+                data-me={r.userId === me || undefined}
+                data-top={r.rank <= 3 ? r.rank : undefined}
+                style={{ "--tier": tier ? tier.color : "#777" } as CSSProperties}
+              >
+                <td className="b-rank">
+                  <RowBanner look={r.look} uid={"lbp" + r.userId} />
+                  #{fmt(r.rank)}
+                </td>
                 <td>
                   <Link className="b-player" href={"/u/" + r.osuUserId}>
                     <Avatar url={r.avatarUrl} />
@@ -270,14 +298,15 @@ function RankTable({
                     <span className="b-bar">
                       <i style={{ width: (next ? r.progress ?? 0 : 100) + "%" }} />
                     </span>
+                    <span className="b-pct">{next ? (r.progress ?? 0) + "%" : "Top"}</span>
                   </span>
                 </td>
                 <td className="r b-exp">{fmt(r.exp)}</td>
-                <td className="r hide-sm">{fmt(t.clears)}</td>
-                <td className="r hide-sm">{fmt(t.fcs)}</td>
-                <td className="r hide-sm">{fmt(t.sss)}</td>
-                <td className="r hide-sm">{fmt(t.ss)}</td>
-                <td className="r hide-sm">{fmt(t.s)}</td>
+                <Stat n={t.clears} />
+                <Stat n={t.fcs} />
+                <Stat n={t.sss} />
+                <Stat n={t.ss} />
+                <Stat n={t.s} />
               </tr>
             );
           })}
@@ -290,8 +319,8 @@ function RankTable({
 /** Plays ranked by EXP: who set each, on which map, and how it went. */
 function ScoreTable({ rows, me }: { rows: TopPlay[]; me: number | null }) {
   return (
-    <div className="table-wrap">
-      <table className="board">
+    <div className="table-wrap lb-wrap">
+      <table className="board lb">
         <thead>
           <tr>
             <th className="b-rank">#</th>
@@ -306,8 +335,17 @@ function ScoreTable({ rows, me }: { rows: TopPlay[]; me: number | null }) {
           {rows.map((r) => {
             const tier = tierByOrder(r.tierOrder);
             return (
-              <tr key={r.scoreId} data-me={r.userId === me || undefined} data-top={r.rank <= 3 ? r.rank : undefined}>
-                <td className="b-rank">#{fmt(r.rank)}</td>
+              <tr
+                key={r.scoreId}
+                data-banner={cleanLook(r.look).banner ? true : undefined}
+                data-me={r.userId === me || undefined}
+                data-top={r.rank <= 3 ? r.rank : undefined}
+                style={{ "--tier": tier ? tier.color : "#777" } as CSSProperties}
+              >
+                <td className="b-rank">
+                  <RowBanner look={r.look} uid={"lbs" + r.scoreId} />
+                  #{fmt(r.rank)}
+                </td>
                 <td>
                   <div className="b-play">
                     <Avatar url={r.avatarUrl} />

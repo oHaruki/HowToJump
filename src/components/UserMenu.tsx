@@ -1,14 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { BackfillForm } from "@/components/BackfillForm";
+import { Banner } from "@/components/Banner";
+import { PlayerName } from "@/components/PlayerName";
+import { RankIcon } from "@/components/RankIcon";
+import { tierByOrder } from "@/lib/tiers";
+import type { Look } from "@/lib/cosmetics";
+import "./usermenu.css";
 
 export type MenuUser = {
   name: string;
   image: string | null;
   roleName: string;
   osuUserId: number;
+  look: Look;
+  tierOrder: number | null;
+  points: number;
 };
 
 /**
@@ -26,6 +35,8 @@ export function UserMenu({
   signOutAction: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
+  const tier = tierByOrder(user.tierOrder);
+  const look = user.look;
   const wrap = useRef<HTMLDivElement>(null);
   const [adding, setAdding] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -71,14 +82,46 @@ export function UserMenu({
 
       {open ? (
         <div className="menu" role="menu">
-          <div className="menu-head">
-            <span style={{ color: "var(--text-focus)" }}>{user.name}</span>
-            <span className="small">{user.roleName}</span>
-          </div>
-          <hr className="sep" />
+          <Link
+            className="um-card"
+            href="/me"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            style={{ "--tier": tier ? tier.color : "#777" } as CSSProperties}
+          >
+            <div className="um-art">
+              {look.banner && look.b1 && look.b2 && look.seed ? (
+                <Banner id={look.banner} c1={look.b1} c2={look.b2} seed={look.seed} uid="um" />
+              ) : null}
+            </div>
+            <div className="um-id">
+              {user.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="um-av" src={user.image} alt="" />
+              ) : (
+                <span className="um-av" />
+              )}
+              <div className="um-who">
+                <PlayerName name={user.name} look={look} className="um-name" />
+                <span className="um-role">{user.roleName}</span>
+              </div>
+            </div>
+            <div className="um-stats">
+              <span>
+                <RankIcon tier={tier} size={18} />
+                {tier ? tier.name : "Unranked"}
+              </span>
+              <span>
+                <b>{user.points.toLocaleString("en")}</b> points
+              </span>
+            </div>
+          </Link>
 
           <Link className="menu-item" href="/me" role="menuitem" onClick={() => setOpen(false)}>
-            My progress
+            My profile
+          </Link>
+          <Link className="menu-item" href="/shop" role="menuitem" onClick={() => setOpen(false)}>
+            Shop
           </Link>
           <button
             className="menu-item"
@@ -109,7 +152,7 @@ export function UserMenu({
             role="menuitem"
             onClick={() => setOpen(false)}
           >
-            osu! profile
+            osu! profile<span className="um-ext" aria-hidden="true">↗</span>
           </a>
 
           <hr className="sep" />

@@ -1,0 +1,69 @@
+/* ------------------------------------------------------------ leaderboard */
+
+/* Each row its own rounded bar, with the player's pack colour on its edge. */
+.table-wrap.lb-wrap { background: none; border: 0; box-shadow: none; border-radius: 0; overflow-x: auto; }
+table.board.lb { border-collapse: separate; border-spacing: 0 6px; margin-top: -6px; }
+table.board.lb thead th {
+  position: static; background: none; border: 0; padding: 4px 16px 2px;
+  font-size: 11px; color: var(--text-dark);
+}
+table.board.lb tbody tr { background: none; }
+table.board.lb tbody td {
+  padding: 9px 16px; border: 0;
+  background: var(--bg-b);
+  border-block: var(--border-width) solid var(--border-soft);
+  transition: background var(--dur-fast);
+}
+table.board.lb tbody td:first-child {
+  border-left: var(--border-width) solid var(--border-soft);
+  border-radius: 12px 0 0 12px;
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--tier) 75%, transparent);
+}
+table.board.lb tbody td:last-child { border-right: var(--border-width) solid var(--border-soft); border-radius: 0 12px 12px 0; }
+table.board.lb tbody tr:hover td { background: var(--bg-c); }
+
+/* The top three: a medal-coloured rank and a wash of it across the row. */
+table.board.lb tbody tr[data-top] td { background: color-mix(in srgb, var(--medal) 6%, var(--bg-b)); border-color: color-mix(in srgb, var(--medal) 22%, var(--border-soft)); }
+table.board.lb tbody tr[data-top] td:first-child { box-shadow: inset 3px 0 0 var(--medal); }
+table.board.lb tbody tr[data-top]:hover td { background: color-mix(in srgb, var(--medal) 10%, var(--bg-c)); }
+table.board.lb .b-rank { font-family: var(--font-display); font-stretch: 112%; font-weight: 700; font-size: 17px; color: var(--text); }
+table.board.lb tr[data-top] .b-rank { font-size: 21px; color: var(--medal); }
+
+/* Your own row. */
+table.board.lb tbody tr[data-me] td { background: color-mix(in srgb, var(--success) 8%, var(--bg-b)); border-color: color-mix(in srgb, var(--success) 35%, var(--border-soft)); }
+table.board.lb tbody tr[data-me] td:first-child { box-shadow: inset 3px 0 0 var(--success); }
+
+table.board.lb .av { width: 38px; height: 38px; border-radius: 11px; corner-shape: var(--corner-shape); }
+table.board.lb .b-player { gap: 12px; font-size: 16px; }
+table.board.lb .b-bar { width: 84px; height: 6px; }
+.b-pct { font-family: var(--font-mono); font-size: 12px; color: var(--text-dark); min-width: 3ch; }
+table.board.lb .b-exp { color: var(--text-strong); font-size: 18px; }
+table.board.lb td.hide-sm { color: var(--text); }
+table.board.lb td.b-zero { color: color-mix(in srgb, var(--text-dark) 55%, transparent); }
+
+@media (max-width: 760px) {
+  table.board.lb tbody td, table.board.lb thead th { padding-inline: 7px; }
+  table.board.lb .b-rank, table.board.lb tr[data-top] .b-rank { font-size: 15px; }
+  table.board.lb .b-exp { font-size: 15px; }
+  table.board.lb .b-player { font-size: 15px; }
+  .b-pct { display: none; }
+}
+
+/* A player's banner behind their row, fading out before the numbers. */
+table.board.lb tbody tr { position: relative; z-index: 0; }
+.lb-ban {
+  position: absolute; inset: 0; z-index: -1; overflow: hidden;
+  border-radius: 12px; background: var(--bg-b);
+}
+.lb-ban .gen-banner {
+  background: none; opacity: 0.55;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 22%, transparent 70%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 22%, transparent 70%);
+}
+table.board.lb tbody tr[data-banner] td { background: transparent; }
+table.board.lb tbody tr[data-banner]:hover .lb-ban .gen-banner { opacity: 0.75; }
+.lb-ban::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bg-b) 45%, transparent), color-mix(in srgb, var(--bg-b) 20%, transparent) 50%, transparent);
+}
+table.board.lb tbody tr[data-banner] td { text-shadow: 0 1px 6px var(--main-bg), 0 0 2px var(--main-bg); }

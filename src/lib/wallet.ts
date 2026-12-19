@@ -244,3 +244,13 @@ export async function shopState(userId: number) {
     today: dayKey(),
   };
 }
+
+/** What the avatar menu shows: the player's look, level and points. */
+export async function menuState(userId: number) {
+  const [[me], mainTier, points] = await Promise.all([
+    db.select({ look: users.look }).from(users).where(eq(users.id, userId)),
+    mainTierOf(userId),
+    balanceOf(userId),
+  ]);
+  return { look: cleanLook(me?.look), mainTier, points };
+}
