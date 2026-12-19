@@ -918,6 +918,7 @@ const boardScore = {
   username: users.username,
   avatarUrl: users.avatarUrl,
   countryCode: users.countryCode,
+  look: users.look,
   grade: scores.grade,
   missCount: scores.missCount,
   accuracy: scores.accuracy,
@@ -935,6 +936,8 @@ export type BoardScore = {
   username: string;
   avatarUrl: string | null;
   countryCode: string | null;
+  /** The shop items the player has on. */
+  look: unknown;
   grade: string;
   missCount: number;
   accuracy: number | null;
@@ -1243,6 +1246,7 @@ const rankedPlayer = {
   username: users.username,
   avatarUrl: users.avatarUrl,
   countryCode: users.countryCode,
+  look: users.look,
   exp: userLevels.exp,
   tierOrder: userLevels.tierOrder,
   progress: userLevels.progress,
@@ -1255,6 +1259,7 @@ export type RankingRow = {
   username: string;
   avatarUrl: string | null;
   countryCode: string | null;
+  look: unknown;
   exp: number;
   tierOrder: number | null;
   progress: number | null;
@@ -1386,6 +1391,7 @@ export type TopPlay = {
   username: string;
   avatarUrl: string | null;
   countryCode: string | null;
+  look: unknown;
   osuBeatmapId: number;
   title: string;
   version: string | null;
@@ -1428,6 +1434,7 @@ const topPlaysFrom = () =>
       username: users.username,
       avatarUrl: users.avatarUrl,
       countryCode: users.countryCode,
+      look: users.look,
       osuBeatmapId: beatmaps.osuBeatmapId,
       title: beatmaps.title,
       version: beatmaps.version,

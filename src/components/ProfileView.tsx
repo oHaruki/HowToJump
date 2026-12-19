@@ -23,6 +23,9 @@ import { PlayTabs } from "@/components/PlayTabs";
 import type { PlayView } from "@/components/PlayRow";
 import { timeAgo } from "@/lib/time";
 import { SyncButton } from "@/components/SyncButton";
+import { Banner, Particles } from "@/components/Banner";
+import { PlayerName } from "@/components/PlayerName";
+import { balanceOf, unlocksOf, wornLook } from "@/lib/wallet";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en");
 
@@ -81,6 +84,11 @@ export async function ProfileView({
   const seenAt = owner ? (me?.progressSeenAt ?? null) : null;
   const main = current[MAIN_LEVEL];
   const mainTier = tierByOrder(main.tierOrder);
+  const [unlocks, points] = await Promise.all([
+    unlocksOf(userId, main.tierOrder),
+    owner ? balanceOf(userId) : null,
+  ]);
+  const look = wornLook(me?.look, unlocks);
 
   // Newest first for the history, by what they are worth for the top plays,
   // the second under the same order their places are numbered in.
@@ -152,6 +160,13 @@ export async function ProfileView({
           } as CSSProperties
         }
       >
+        {look.banner && look.b1 && look.b2 && look.seed ? (
+          <div className="pf-art has-banner">
+            <Banner id={look.banner} c1={look.b1} c2={look.b2} seed={look.seed} uid="pf" />
+            <div className="pf-shade" />
+            {look.effect ? <Particles kind={look.effect} count={18} /> : null}
+          </div>
+        ) : (
         <div className="pf-art">
           {banner?.osuBeatmapsetId ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -161,7 +176,9 @@ export async function ProfileView({
               decoding="async"
             />
           ) : null}
+          {look.effect ? <Particles kind={look.effect} count={18} /> : null}
         </div>
+        )}
         <div className="pf-head-in">
           <div className="pf-top">
             <div className="pf-id">
@@ -172,7 +189,9 @@ export async function ProfileView({
                 <span className="pf-avatar" />
               )}
               <div className="pf-who">
-                <h1 className="pf-name">{me?.username}</h1>
+                <h1 className="pf-name">
+                  <PlayerName name={me?.username ?? ""} look={look} />
+                </h1>
                 <div className="pf-meta">
                   {standing ? (
                     <Link
@@ -185,6 +204,11 @@ export async function ProfileView({
                       }
                     >
                       #{fmt(standing.rank)} on the leaderboard
+                    </Link>
+                  ) : null}
+                  {points != null ? (
+                    <Link className="chip" href="/shop" title="Spend them in the shop">
+                      {fmt(points)} points
                     </Link>
                   ) : null}
                   {me?.countryCode ? (

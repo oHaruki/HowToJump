@@ -24,6 +24,7 @@ import { PackVote } from "@/components/PackVote";
 import { CategoryIcon } from "@/components/TagIcons";
 import { timeAgo } from "@/lib/time";
 import { SITE_NAME } from "@/lib/site";
+import { PlayerName } from "@/components/PlayerName";
 
 export const dynamic = "force-dynamic";
 
@@ -355,7 +356,7 @@ function Player({ s, avatar }: { s: BoardScore; avatar?: boolean }) {
         )
       ) : null}
       <Flag code={s.countryCode} />
-      <span>{s.username}</span>
+      <PlayerName name={s.username} look={s.look} />
     </Link>
   );
 }
@@ -412,7 +413,7 @@ function ScoreCard({
           <div>
             <Link className="sb-card-name" href={"/u/" + s.osuUserId}>
               <Flag code={s.countryCode} />
-              <span>{s.username}</span>
+              <PlayerName name={s.username} look={s.look} />
             </Link>
             <span className="small">Set {timeAgo(s.playedAt)}</span>
           </div>

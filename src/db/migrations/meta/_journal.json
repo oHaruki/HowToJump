@@ -141,6 +141,13 @@
       "when": 1797583884017,
       "tag": "0019_daily_maps",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797678681254,
+      "tag": "0020_points",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,7 @@ import { RankIcon } from "@/components/RankIcon";
 import { Flag, GradeLetter, SectionHead, mapHref } from "@/components/ui";
 import { BankPager } from "@/components/BankPager";
 import { LiveRefresh } from "@/components/LiveRefresh";
+import { PlayerName } from "@/components/PlayerName";
 
 export const dynamic = "force-dynamic";
 
@@ -255,7 +256,7 @@ function RankTable({
                   <Link className="b-player" href={"/u/" + r.osuUserId}>
                     <Avatar url={r.avatarUrl} />
                     <Flag code={r.countryCode} />
-                    <span>{r.username}</span>
+                    <PlayerName name={r.username} look={r.look} />
                   </Link>
                 </td>
                 <td>
@@ -313,7 +314,7 @@ function ScoreTable({ rows, me }: { rows: TopPlay[]; me: number | null }) {
                     <div className="b-play-text">
                       <Link className="b-play-who" href={"/u/" + r.osuUserId}>
                         <Flag code={r.countryCode} />
-                        <span>{r.username}</span>
+                        <PlayerName name={r.username} look={r.look} />
                       </Link>
                       <Link className="b-play-map" href={mapHref(r.osuBeatmapId, r.mod)}>
                         <RankIcon tier={tier} title={tier?.name} />

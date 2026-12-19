@@ -300,6 +300,8 @@ export type PlayFacts = {
   isPerfect: boolean;
   playedAt: Date | null;
   passed: boolean;
+  /** How much of the map the play got through, in percent, when osu! says. */
+  completion: number | null;
   /** The mod that keeps the play from counting, by name, such as No Fail. */
   refused: string | null;
 };
@@ -348,6 +350,7 @@ export function toPlay(s: OsuScore): PlayFacts {
     isPerfect,
     playedAt: when ? new Date(when) : null,
     passed: s.passed !== false,
+    completion: s.passed !== false ? 100 : completionOf(s, null),
     refused: refusedMod(s.mods),
   };
 }

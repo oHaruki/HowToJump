@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Archivo, Geist, Geist_Mono } from "next/font/google";
+import { Archivo, Fredoka, Geist, Geist_Mono, Orbitron, Pacifico, Pixelify_Sans } from "next/font/google";
 import "./globals.css";
 import { auth } from "@/lib/auth";
 import { PLAYER, canUseStaffArea } from "@/lib/roles";
@@ -18,6 +18,12 @@ const display = Archivo({
   axes: ["wdth"],
   style: ["normal", "italic"],
 });
+// The shop's name fonts, loaded only where a name wears one.
+const bubbly = Fredoka({ subsets: ["latin"], weight: "600", variable: "--font-bubbly", preload: false });
+const pixel = Pixelify_Sans({ subsets: ["latin"], weight: "600", variable: "--font-pixel", preload: false });
+const arcade = Orbitron({ subsets: ["latin"], weight: "800", variable: "--font-arcade", preload: false });
+const script = Pacifico({ subsets: ["latin"], weight: "400", variable: "--font-script", preload: false });
+const fonts = [sans, mono, display, bubbly, pixel, arcade, script].map((f) => f.variable).join(" ");
 
 const DESCRIPTION =
   "Ranked osu! aim. Sixteen packs of aim maps from Stone to GOAT, graded on misscount and tracked automatically from your osu! account.";
@@ -44,11 +50,12 @@ export default async function RootLayout({
     { href: "/maps", label: "Maps" },
     { href: "/ladder", label: "Packs" },
     { href: "/leaderboard", label: "Leaderboard" },
+    { href: "/shop", label: "Shop" },
     { href: "/how-to-play", label: "Guide", also: ["/info"] },
   ];
 
   return (
-    <html lang="en" className={sans.variable + " " + mono.variable + " " + display.variable}>
+    <html lang="en" className={fonts}>
       <body>
         <header className="nav">
           <div className="wrap nav-in">

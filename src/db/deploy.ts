@@ -11,6 +11,7 @@
  *   7. Zero miss plays, read again once under a new full combo rule.
  *   8. Levels, where the rules or the players above changed.
  *   9. Play EXP, for players with a score that has none stored.
+ *  10. The points launch gift, and each player's pack so far, once.
  */
 import "./env";
 import { createHash } from "node:crypto";
@@ -19,7 +20,9 @@ import { fileURLToPath } from "node:url";
 import { and, eq, inArray, isNotNull, isNull, sql as raw } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { db, sql } from "@/lib/db";
-import { auditLog, entries, scores, siteConfig } from "@/lib/schema";
+import { auditLog, entries, pointEntries, scores, siteConfig, userLevels } from "@/lib/schema";
+import { MAIN_LEVEL } from "@/lib/levels";
+import { launchPoints } from "@/lib/points";
 import { clearOffModScores, rebuildLevelsIfRulesChanged, refreshProgress } from "@/lib/osu/sync";
 import { fetchScore, toPlay, type OsuScore } from "@/lib/osu/client";
 import { gradeFor, gradeRank, GRADE_RULES } from "@/lib/grading";
@@ -174,6 +177,44 @@ async function clearRefusedScores(): Promise<number[]> {
   return [...new Set(gone.map((g) => g.userId))];
 }
 
+/** Where the points launch is marked done. */
+const POINTS_KEY = "points_launch";
+
+/**
+ * Once: gives every player with scores 10 points a map, and counts the pack
+ * they are on as reached, so only a higher one pays.
+ */
+async function giveLaunchPoints() {
+  const [done] = await db
+    .select({ value: siteConfig.value })
+    .from(siteConfig)
+    .where(eq(siteConfig.key, POINTS_KEY));
+  if (done) return;
+
+  const counts = await db
+    .select({ userId: scores.userId, n: raw<number>`count(*)::int` })
+    .from(scores)
+    .groupBy(scores.userId);
+  const gifts = counts
+    .map((c) => ({ userId: c.userId, key: "launch", amount: launchPoints(c.n) }))
+    .filter((g) => g.amount > 0);
+  const packs = (
+    await db
+      .select({ userId: userLevels.userId, tierOrder: userLevels.tierOrder })
+      .from(userLevels)
+      .where(eq(userLevels.scope, MAIN_LEVEL))
+  )
+    .filter((p) => p.tierOrder != null)
+    .map((p) => ({ userId: p.userId, key: "pack:" + p.tierOrder, amount: 0 }));
+
+  const rows = [...gifts, ...packs];
+  for (let i = 0; i < rows.length; i += 500) {
+    await db.insert(pointEntries).values(rows.slice(i, i + 500)).onConflictDoNothing();
+  }
+  await db.insert(siteConfig).values({ key: POINTS_KEY, value: "given" }).onConflictDoNothing();
+  console.log("Gave the points launch gift to " + gifts.length + " players");
+}
+
 async function main() {
   if (await adoptPushedDatabase()) {
     console.log("Built with db:push before migrations were tracked; took it from there");
@@ -242,6 +283,8 @@ async function main() {
     .where(isNull(scores.exp));
   for (const p of unpriced) await refreshProgress(p.userId);
   if (unpriced.length) console.log("Stored play EXP for " + unpriced.length + " players");
+
+  await giveLaunchPoints();
 
   await sql.end();
 }

@@ -15,6 +15,9 @@ import { announceRecords, announceScores, type RecordTaken } from "@/lib/discord
 import { getEntryLeader, getTopRanked, isDeletedScore, onLadder } from "@/lib/queries";
 import { planPass, type SyncReason } from "@/lib/osu/plan";
 import { backfillProblem, type ScoreRef } from "@/lib/osu/backfill";
+import { dayKey } from "@/lib/daily";
+import { POINTS, playPoints } from "@/lib/points";
+import { awardPoints, mainTierOf, packGain, type Gain, type PaidPlay } from "@/lib/wallet";
 
 /**
  * Pulls a player's recent plays and keeps anything landing on a bank entry.
@@ -78,13 +81,13 @@ async function entryIndex(): Promise<Map<string, EntryRow>> {
 /**
  * Writes one play if it beats what the player already has on that entry,
  * and never one an admin deleted or one played with a refused mod. Returns
- * the grade when something was actually written.
+ * the grade when something was actually written, and what the player had.
  */
 async function upsertScore(
   userId: number,
   entry: EntryRow,
   play: PlayFacts,
-): Promise<string | null> {
+): Promise<{ grade: string; had: boolean; hadFc: boolean } | null> {
   if (play.refused || (await isDeletedScore(play.osuScoreId))) return null;
   const grade = gradeFor(
     { missCount: play.missCount, isFc: play.isFc, isPerfect: play.isPerfect },
@@ -116,7 +119,7 @@ async function upsertScore(
 
   if (!existing) {
     await db.insert(scores).values(values).onConflictDoNothing();
-    return grade;
+    return { grade, had: false, hadFc: false };
   }
 
   // Keep the better result: grade, then misses, then accuracy.
@@ -124,7 +127,7 @@ async function upsertScore(
   if (compareResults(candidate, existing) >= 0) return null;
 
   await db.update(scores).set(values).where(eq(scores.id, existing.id));
-  return grade;
+  return { grade, had: true, hadFc: existing.isFc };
 }
 
 /**
@@ -135,11 +138,12 @@ async function keepPlay(
   userId: number,
   entry: EntryRow,
   play: PlayFacts,
-): Promise<{ imported: ImportedScore; record: RecordTaken | null } | null> {
+): Promise<{ imported: ImportedScore; record: RecordTaken | null; had: boolean; hadFc: boolean } | null> {
   // Read before the write, so the place the score took is the one it took.
   const held = await getEntryLeader(entry.id);
-  const grade = await upsertScore(userId, entry, play);
-  if (!grade) return null;
+  const written = await upsertScore(userId, entry, play);
+  if (!written) return null;
+  const { grade, had, hadFc } = written;
 
   const imported = {
     entryId: entry.id, grade, missCount: play.missCount, accuracy: play.accuracy,
@@ -148,6 +152,8 @@ async function keepPlay(
   return {
     imported,
     record: took ? { kind: "map", ...imported, previous: held?.username ?? null } : null,
+    had,
+    hadFc,
   };
 }
 
@@ -440,13 +446,26 @@ export async function syncUser(
 
     result.playsSeen = plays.length;
     let latest: Date | null = null;
+    const paid: PaidPlay[] = [];
+    const gains: Gain[] = [];
 
-    for (const play of plays) {
+    // Oldest first, so the day's caps fill in the order the plays were made.
+    const byTime = [...plays].sort(
+      (a, b) => (a.playedAt?.getTime() ?? 0) - (b.playedAt?.getTime() ?? 0),
+    );
+    for (const play of byTime) {
       // Fails count too: they tell the next pass whether a new play arrived.
       if (play.playedAt && (!latest || play.playedAt > latest)) latest = play.playedAt;
-      if (!play.passed) continue;
       const entry = index.get(play.osuBeatmapId + "|" + play.mods);
-      if (!entry) continue;
+      if (entry && play.osuScoreId != null && play.playedAt && !play.refused) {
+        paid.push({
+          osuScoreId: play.osuScoreId,
+          entryId: entry.id,
+          day: dayKey(play.playedAt),
+          amount: playPoints(play),
+        });
+      }
+      if (!play.passed || !entry) continue;
       result.playsMatched += 1;
 
       const kept = await keepPlay(userId, entry, play);
@@ -454,12 +473,26 @@ export async function syncUser(
       result.scoresImported += 1;
       result.imported.push(kept.imported);
       if (kept.record) result.records.push(kept.record);
+      if (!kept.had) gains.push({ key: "clear:" + entry.id, amount: POINTS.clear, entryId: entry.id });
+      else if (play.osuScoreId != null) {
+        gains.push({ key: "best:" + play.osuScoreId, amount: POINTS.best, entryId: entry.id });
+      }
+      if (play.isFc && !kept.hadFc) gains.push({ key: "fc:" + entry.id, amount: POINTS.fc, entryId: entry.id });
     }
     result.latestPlayAt = latest;
 
     if (result.scoresImported > 0) {
+      const before = await mainTierOf(userId);
       const top = await refreshWithTop(userId);
       if (top) result.records.push(top);
+      const pack = await packGain(userId, before, await mainTierOf(userId));
+      if (pack) gains.push(pack);
+    }
+
+    try {
+      await awardPoints(userId, paid, gains);
+    } catch (e) {
+      console.warn("Points not paid for user " + userId + ": " + (e instanceof Error ? e.message : e));
     }
 
     await db

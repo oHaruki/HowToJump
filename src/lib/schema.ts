@@ -3,6 +3,7 @@ import {
   doublePrecision, numeric, jsonb, uniqueIndex, index, primaryKey, date,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import type { Look } from "@/lib/cosmetics";
 
 /* ------------------------------------------------------------------ users */
 
@@ -34,6 +35,8 @@ export const users = pgTable(
     bannedAt: timestamp("banned_at", { withTimezone: true }),
     /** The links a staff member shows on the team page, beside their osu! profile. */
     socialLinks: text("social_links").array().notNull().default(sql`'{}'`),
+    /** The shop items the player has equipped, as a Look. */
+    look: jsonb("look").$type<Look>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -389,6 +392,31 @@ export const levelChanges = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("level_changes_user_idx").on(t.userId, t.createdAt)],
+);
+
+/* ------------------------------------------------------------------ points */
+
+/**
+ * Every point a player earned or spent, one row each. The key names what the
+ * row is for, such as "play:<osu score id>" or "buy:<item>", and is unique per
+ * player, so nothing pays or charges twice.
+ */
+export const pointEntries = pgTable(
+  "point_entries",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    key: varchar("key", { length: 64 }).notNull(),
+    amount: integer("amount").notNull(),
+    /** The day a play-based row counts toward, in UTC. */
+    day: date("day", { mode: "string" }),
+    entryId: integer("entry_id").references(() => entries.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("point_entries_user_key_idx").on(t.userId, t.key),
+    index("point_entries_user_day_idx").on(t.userId, t.day),
+  ],
 );
 
 /* ------------------------------------------------------------------ config */
