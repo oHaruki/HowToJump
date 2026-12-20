@@ -5,6 +5,7 @@ import "./globals.css";
 import { auth } from "@/lib/auth";
 import { PLAYER, canUseStaffArea } from "@/lib/roles";
 import { getBell } from "@/lib/queries";
+import { AlphaNotice } from "@/components/AlphaNotice";
 import { AuthButton } from "@/components/AuthButton";
 import { ChangesBell } from "@/components/ChangesBell";
 import { NavLinks } from "@/components/NavLinks";
@@ -61,6 +62,7 @@ export default async function RootLayout({
     <html lang="en" className={fonts}>
       <body>
         <header className="nav">
+          <div className="alpha-strip">Project Aim is in alpha. Things may change from day to day.</div>
           <div className="wrap nav-in">
             <Link className="brand" href="/">
               <span className="brand-mark" />
@@ -90,6 +92,8 @@ export default async function RootLayout({
             </div>
           </div>
         </header>
+
+        <AlphaNotice />
 
         <main className="wrap">{children}</main>
 
