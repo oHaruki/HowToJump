@@ -9,6 +9,7 @@ import {
   playHistory, roles, scores, siteConfig, spotlights, stayVotes, suggestions, userLevels, users,
 } from "@/lib/schema";
 import { DAILY_GAP, addDays, dayKey, pickDaily, type DailyCandidate } from "@/lib/daily";
+import { HISTORY_KEY, type RankDay } from "@/lib/history";
 import { pickMaps, targetStars, type Target } from "@/lib/recommend";
 import { findGains, pickGains, type Gain } from "@/lib/gains";
 import { secondsToDrain } from "@/lib/import/parse";
@@ -899,18 +900,52 @@ export async function getPlaysOn(entryId: number, userId: number, limit = 100) {
 
 export type HistoryPlay = Awaited<ReturnType<typeof getPlaysOn>>["rows"][number];
 
-/** A player's main level at the end of each stored day, oldest first. */
+/** A player's main and category levels at the end of each stored day, oldest first. */
 export async function getLevelHistory(userId: number) {
   return db
     .select({
+      scope: levelHistory.scope,
       day: levelHistory.day,
       exp: levelHistory.exp,
       tierOrder: levelHistory.tierOrder,
       progress: levelHistory.progress,
     })
     .from(levelHistory)
-    .where(and(eq(levelHistory.userId, userId), eq(levelHistory.scope, MAIN_LEVEL)))
+    .where(and(eq(levelHistory.userId, userId), inArray(levelHistory.scope, [MAIN_LEVEL, ...CATEGORIES])))
     .orderBy(asc(levelHistory.day));
+}
+
+/**
+ * A player's place on the main leaderboard and among their country, for
+ * every day since all players' levels are recorded. Ordered like
+ * getRankings; days without EXP are left out.
+ */
+export async function getRankHistory(userId: number): Promise<RankDay[]> {
+  const rows = await db.execute<RankDay>(raw`
+    with spans as (
+      select h.user_id, u.country_code, h.exp, h.day as since,
+        lead(h.day) over (partition by h.user_id order by h.day) as until
+      from ${levelHistory} h
+      join ${users} u on u.id = h.user_id
+      where h.scope = ${MAIN_LEVEL} and u.banned_at is null
+    ),
+    days as (
+      select generate_series(
+        (updated_at at time zone 'UTC')::date, (now() at time zone 'UTC')::date, interval '1 day'
+      )::date as day
+      from ${siteConfig}
+      where key = ${HISTORY_KEY}
+    )
+    select d.day::text as day, count(*)::int as global,
+      nullif(count(*) filter (where o.country_code = me.country_code), 0)::int as country
+    from days d
+    join spans me on me.user_id = ${userId} and me.exp > 0
+      and me.since <= d.day and (me.until is null or me.until > d.day)
+    join spans o on o.since <= d.day and (o.until is null or o.until > d.day)
+      and o.exp > 0 and (o.exp > me.exp or (o.exp = me.exp and o.user_id <= me.user_id))
+    group by d.day
+    order by d.day`);
+  return [...rows];
 }
 
 /* ---------------------------------------------------------- level changes */

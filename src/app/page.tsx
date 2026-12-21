@@ -6,12 +6,12 @@ import {
   type DailyMap, type DailyScore,
 } from "@/lib/queries";
 import { ModIcons, mapHref, packHref } from "@/components/ui";
-import { RankIcon } from "@/components/RankIcon";
+import { PackMark, RankIcon } from "@/components/RankIcon";
 import { ViewLink } from "@/components/ViewLink";
 import { Countdown } from "@/components/Countdown";
 import { ForYou } from "@/components/ForYou";
 import { dayEnd } from "@/lib/daily";
-import { TIERS, tierByOrder, type Tier } from "@/lib/tiers";
+import { TIERS, tierByOrder, tierText } from "@/lib/tiers";
 
 export const dynamic = "force-dynamic";
 
@@ -19,14 +19,6 @@ export const dynamic = "force-dynamic";
 const FRESH = 8;
 const BOARD = 10;
 
-/** Each pack's colour as text on the dark page, lifted where the pack's own is too dark to read. */
-const TEXT: Record<string, string> = {
-  stone: "#9a9a9a", copper: "#e0712a", iron: "#9aa3a7", bronze: "#c4824a",
-  silver: "#c9c9c9", gold: "#f0d959", platinum: "#e5e4e2", titanium: "#8fa9b8",
-  rhodonite: "#f19bc2", topaz: "#ffb84d", ruby: "#f0566e", sapphire: "#5fa6ff",
-  emerald: "#4ef399", amethyst: "#bd86e0", diamond: "#a2f0ff", goat: "#c7e9e4",
-};
-const text = (t: Tier | null | undefined) => (t ? TEXT[t.slug] ?? t.color : "#a7aab1");
 
 const STEPS = [
   { id: "log-in", color: "#f19bc2", title: "Sign in with osu!", line: "That is the whole sign up. No forms, no screenshots." },
@@ -131,7 +123,7 @@ export default async function OverviewPage() {
               href={session?.osuUserId ? packHref(session.osuUserId, t.slug) : "/maps?pack=" + t.slug}
             >
               <RankIcon tier={t} size={72} />
-              <b style={{ color: text(t) }}>{t.name}</b>
+              <b style={{ color: tierText(t) }}>{t.name}</b>
               <span>{counts.get(t.order) ?? 0}</span>
             </Link>
           ))}
@@ -173,15 +165,14 @@ export default async function OverviewPage() {
                   <span className="fresh-top">
                     <Art m={m} />
                   </span>
-                  <RankIcon className="fresh-icon" tier={tier} size={46} title={tier?.name} />
                   <span className="fresh-body">
                     <b>{m.title}</b>
                     <span className="fresh-sub">{mapLine(m)}</span>
                     <span className="fresh-stats">
-                      <span style={{ color: text(tier) }}>{tier?.name}</span>
                       <span>{m.stars?.toFixed(2)}★</span>
                       <span>{m.drain}</span>
                       {m.mod !== "NM" ? <ModIcons mod={m.mod} /> : null}
+                      <PackMark tier={tier} />
                     </span>
                   </span>
                 </Link>
@@ -222,7 +213,7 @@ export default async function OverviewPage() {
                         <span className="podium-av" />
                       )}
                       <b>{p.username}</b>
-                      <span className="podium-level" style={{ color: text(tier) }}>
+                      <span className="podium-level" style={{ color: tierText(tier) }}>
                         <RankIcon tier={tier} size={22} />
                         {tier?.name ?? "Unranked"}
                       </span>
@@ -241,7 +232,7 @@ export default async function OverviewPage() {
                   <Link href={"/u/" + p.osuUserId}>
                     <i>{p.rank}</i>
                     <b>{p.username}</b>
-                    <RankIcon tier={tier} size={24} title={tier?.name ?? "Unranked"} />
+                    <PackMark tier={tier} />
                     <span className="board-exp">{fmt(p.exp)}</span>
                   </Link>
                 </li>
@@ -286,7 +277,7 @@ function DailyCard({ daily, top }: { daily: DailyMap; top: DailyScore[] }) {
     ["CS", m.cs != null ? +m.cs.toFixed(1) : null],
   ] as const;
   return (
-    <article className="home-daily" style={{ "--accent": text(tier) } as CSSProperties}>
+    <article className="home-daily" style={{ "--accent": tierText(tier) } as CSSProperties}>
       <Link className="home-daily-art" href={href} tabIndex={-1} aria-hidden="true">
         <Art m={m} />
       </Link>
@@ -301,7 +292,7 @@ function DailyCard({ daily, top }: { daily: DailyMap; top: DailyScore[] }) {
         <span>
           <b>{m.title}</b>
           <span>
-            <span style={{ color: text(tier) }}>{tier?.name}</span> · {mapLine(m)}
+            <span style={{ color: tierText(tier) }}>{tier?.name}</span> · {mapLine(m)}
           </span>
         </span>
         {m.mod !== "NM" ? <ModIcons mod={m.mod} /> : null}

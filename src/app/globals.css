@@ -414,6 +414,7 @@ main { padding-block: 40px 72px; min-height: calc(100vh - var(--header-h) - 80px
 .home span[aria-hidden="true"] { font-family: system-ui, sans-serif; }
 .home-head a { font-size: 14px; white-space: nowrap; }
 .home .rank-icon { display: block; }
+.pack-mark { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; }
 
 /* The hero: the newest map's cover, blurred, under the headline and the art. */
 /* Grows a little on tall screens, enough to keep the ladder below the fold. */
@@ -570,8 +571,7 @@ main { padding-block: 40px 72px; min-height: calc(100vh - var(--header-h) - 80px
   position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
   border-radius: 16px; background: #17181b; border: 0.5px solid #ffffff1a;
 }
-.fresh-icon { position: absolute; top: 92px; left: 14px; filter: drop-shadow(0 4px 10px #000c); }
-.fresh-body { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; padding: 22px 16px 14px; }
+.fresh-body { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; padding: 14px 16px 12px; }
 .fresh-body > b, .fresh-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fresh-body > b { color: #f2f3f5; font-weight: 600; }
 .fresh-sub { font-size: 12.5px; }
@@ -579,6 +579,7 @@ main { padding-block: 40px 72px; min-height: calc(100vh - var(--header-h) - 80px
   margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px;
   font-family: var(--font-mono); font-size: 12.5px; color: #e4e6ea;
 }
+.fresh-stats .pack-mark { margin-left: auto; font-family: var(--font-body); }
 .home a.fresh-big { grid-column: span 2; grid-row: span 2; display: block; border-radius: 20px; background: none; border-color: #ffffff1f; }
 .fresh-big > .fresh-art { position: absolute; inset: 0; }
 .fresh-big::after {
@@ -646,6 +647,7 @@ main { padding-block: 40px 72px; min-height: calc(100vh - var(--header-h) - 80px
 .board-rest a { display: flex; align-items: center; gap: 14px; padding: 12px 4px; border-bottom: 0.5px solid #ffffff14; }
 .board-rest i { width: 26px; font-style: normal; font-family: var(--font-mono); font-size: 13px; color: #80848c; }
 .board-rest b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: #f2f3f5; }
+.board-rest .pack-mark { width: 104px; }
 .board-exp { width: 100px; text-align: right; font-family: var(--font-mono); font-size: 13.5px; color: #e4e6ea; }
 .board-rest .board-all { padding-top: 14px; }
 .board-rest .board-all a { display: inline; padding: 0; border: 0; font-size: 14px; }
@@ -3508,7 +3510,7 @@ table.roles-board { min-width: 820px; }
 .tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 14px; }
 .tile-grid[data-pending] { opacity: 0.5; transition: opacity 0.2s; }
 a.tile {
-  position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  container: tile / inline-size; position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
   border-radius: 14px; background: var(--bg-b); border: 1px solid var(--border-soft);
   color: var(--text-focus); text-decoration: none;
   transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1), border-color 0.25s;
@@ -3518,14 +3520,14 @@ a.tile:hover { transform: translateY(-2px); border-color: var(--border); }
 .tile-img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
 a.tile:hover .tile-img { transform: scale(1.04); }
 .tile[data-muted] .tile-art { filter: grayscale(0.7) brightness(0.6); }
-.tile-icon { position: absolute; top: 78px; left: 12px; filter: drop-shadow(0 4px 10px #000c); }
 .tile-grade {
   position: absolute; top: 8px; right: 8px; display: flex; align-items: center; gap: 6px;
   padding: 2px 8px 2px 4px; border-radius: 8px; background: #0d0e10cc;
   font-family: var(--font-mono); font-size: 11.5px; color: var(--text-focus);
 }
 .tile-grade .gl { font-size: 18px; }
-.tile-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 20px 14px 12px; }
+.tile-body { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; padding: 12px 14px; }
+.tile-body > .pack-mark { align-self: flex-end; margin-top: auto; padding-top: 6px; }
 .tile-body > b, .tile-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-body > b { color: var(--text-strong); font-weight: 600; font-size: 15px; }
 .tile-sub { font-size: 12.5px; color: var(--text); }
@@ -3533,12 +3535,24 @@ a.tile:hover .tile-img { transform: scale(1.04); }
   display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin-top: 4px;
   font-family: var(--font-mono); font-size: 12.5px; color: var(--text-focus);
 }
+/* A wide tile: the pack beside the last line, and with a note and room, the numbers beside the title. */
+@container tile (min-width: 360px) {
+  .tile-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 3px 16px; }
+  .tile-body > b, .tile-sub { grid-column: 1 / -1; }
+  .tile-body > .pack-mark { grid-area: 3 / 2; place-self: end; margin: 0; padding: 0; }
+  .tile-body:has(.gain) > .pack-mark { grid-row: 4; }
+  .tile-body .gain { grid-area: 4 / 1 / auto / -1; flex-flow: row wrap; gap: 2px 12px; padding-right: 112px; }
+  .tile-body .gain-goal { flex-basis: 100%; }
+}
+@container tile (min-width: 440px) {
+  .tile-body:has(.gain) .tile-stats { grid-area: 1 / 2; align-self: center; margin: 0; }
+  .tile-body:has(.gain) > b { grid-column: 1; }
+}
 
 @media (max-width: 640px) {
   .tile-grid:not(.for-you-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .tile-grid:not(.for-you-grid) .tile-art { height: 76px; }
-  .tile-grid:not(.for-you-grid) .tile-icon { --size: 32px !important; top: 56px; left: 10px; }
-  .tile-grid:not(.for-you-grid) .tile-body { padding: 16px 10px 10px; }
+  .tile-grid:not(.for-you-grid) .tile-body { padding: 10px; }
   .tile-grid:not(.for-you-grid) .tile-body > b { font-size: 13.5px; }
   .tile-grid:not(.for-you-grid) .tile-stats { font-size: 11.5px; gap: 2px 8px; }
 }
@@ -3576,7 +3590,6 @@ a.tile:hover .tile-img { transform: scale(1.04); }
 .maps-for-you .for-you-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 @media (max-width: 1250px) { .maps-for-you .for-you-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .maps-for-you .tile-art { height: 84px; }
-.maps-for-you .tile-icon { --size: 34px !important; top: 62px; }
 @media (max-width: 1100px) { .home-for-you .for-you-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .home-for-you { padding-top: 64px; }

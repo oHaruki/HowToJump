@@ -1,7 +1,7 @@
 /** Run with: node --import tsx --test src/lib/history.test.ts */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bestsOver, everyDay } from "./history";
+import { bestsOver, everyDay, rankTicks } from "./history";
 
 const at = (n: number) => new Date(Date.UTC(2026, 11, n));
 const pass = (day: number, missCount: number, gradeRank: number, passed = true) => ({
@@ -23,4 +23,10 @@ test("a day without a level keeps the one before it", () => {
     ["2026-12-30", 100], ["2026-12-31", 100], ["2027-01-01", 100], ["2027-01-02", 200], ["2027-01-03", 200],
   ]);
   assert.deepEqual(everyDay([], "2027-01-03"), []);
+});
+
+test("rank lines fall on round places, with first when it's in sight", () => {
+  assert.deepEqual(rankTicks(1, 4), [1, 2, 3, 4]);
+  assert.deepEqual(rankTicks(0.5, 18.2), [1, 5, 10, 15]);
+  assert.deepEqual(rankTicks(120, 390), [200, 300]);
 });

@@ -3,10 +3,10 @@ import Link from "next/link";
 import type { BankRow } from "@/lib/queries";
 import { tierByOrder } from "@/lib/tiers";
 import { Cover } from "@/components/Cover";
-import { RankIcon } from "@/components/RankIcon";
+import { PackMark } from "@/components/RankIcon";
 import { GradeLetter, ModIcons, mapHref } from "@/components/ui";
 
-/** A map as a small tile: cover, pack icon, name and numbers, with a grade when played. */
+/** A map as a small tile: cover, name, numbers and pack, with a grade when played. */
 export function MapTile({
   map: m,
   grade,
@@ -23,13 +23,11 @@ export function MapTile({
   /** A line or two under the numbers. */
   note?: ReactNode;
 }) {
-  const tier = tierByOrder(m.tierOrder);
   return (
     <Link className="tile" href={mapHref(m.osuBeatmapId, m.mod)} data-muted={muted || undefined}>
       <span className="tile-art">
         <Cover setId={m.osuBeatmapsetId} kind="card" tierOrder={m.tierOrder} className="tile-img" label={false} />
       </span>
-      <RankIcon className="tile-icon" tier={tier} size={40} title={tier?.name} />
       {grade ? (
         <span className="tile-grade">
           <GradeLetter grade={grade} size="sm" />
@@ -48,6 +46,7 @@ export function MapTile({
           {m.mod !== "NM" ? <ModIcons mod={m.mod} /> : null}
         </span>
         {note}
+        <PackMark tier={tierByOrder(m.tierOrder)} />
       </span>
     </Link>
   );

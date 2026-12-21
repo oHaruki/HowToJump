@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Tier } from "@/lib/tiers";
+import { tierText, type Tier } from "@/lib/tiers";
 
 /** An icon's file: the 64px one up to 32px, the 200px one above. */
 export function rankIconUrl(tier: Tier | null | undefined, size: number): string {
@@ -35,5 +35,15 @@ export function RankIcon({
         { "--size": size + "px", backgroundImage: "url(" + rankIconUrl(tier, size) + ")" } as CSSProperties
       }
     />
+  );
+}
+
+/** A pack's icon with its name beside it. */
+export function PackMark({ tier, size = 24 }: { tier: Tier | null | undefined; size?: number }) {
+  return (
+    <span className="pack-mark" style={{ color: tierText(tier) }}>
+      <RankIcon tier={tier} size={size} />
+      {tier?.name ?? "Unranked"}
+    </span>
   );
 }

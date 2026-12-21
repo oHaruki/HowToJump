@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { and, eq, inArray, isNotNull, isNull, sql as raw } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { db, sql } from "@/lib/db";
+import { HISTORY_KEY } from "@/lib/history";
 import {
   auditLog, entries, levelHistory, playHistory, pointEntries, scores, siteConfig, userLevels,
 } from "@/lib/schema";
@@ -217,9 +218,6 @@ async function giveLaunchPoints() {
   await db.insert(siteConfig).values({ key: POINTS_KEY, value: "given" }).onConflictDoNothing();
   console.log("Gave the points launch gift to " + gifts.length + " players");
 }
-
-/** Where the histories are marked started. */
-const HISTORY_KEY = "history_start";
 
 /**
  * Once: puts every stored score in the play history, and starts the level

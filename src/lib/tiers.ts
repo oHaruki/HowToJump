@@ -68,6 +68,19 @@ export function tierByOrder(o: number | null | undefined): Tier | null {
   return byOrder.get(o) ?? null;
 }
 
+/** Pack colours lightened where the pack's own is too dark to read as text. */
+const TEXT: Record<string, string> = {
+  stone: "#9a9a9a", copper: "#e0712a", iron: "#9aa3a7", bronze: "#c4824a",
+  silver: "#c9c9c9", gold: "#f0d959", platinum: "#e5e4e2", titanium: "#8fa9b8",
+  rhodonite: "#f19bc2", topaz: "#ffb84d", ruby: "#f0566e", sapphire: "#5fa6ff",
+  emerald: "#4ef399", amethyst: "#bd86e0", diamond: "#a2f0ff", goat: "#c7e9e4",
+};
+
+/** A pack's colour for its name on a dark surface. */
+export function tierText(t: Tier | null | undefined): string {
+  return t ? TEXT[t.slug] ?? t.color : "#a7aab1";
+}
+
 /** Background value for a pack swatch or dot. */
 export function tierFill(t: Tier | null): string {
   if (!t) return "var(--bg-d)";

@@ -1,8 +1,15 @@
-/* A level over time: the pack lines, the level's line, and the day read out. */
+/* Progress over time: the pack or place lines, the graph's line, and the day read out. */
 .lc { display: flex; flex-direction: column; gap: 16px; }
 .lc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .lc-read { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; }
 .lc-read b { color: var(--text-strong); font-size: 18px; }
+.lc-skills { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.lc-skills button {
+  appearance: none; font: inherit; cursor: pointer; padding: 2px 0 4px; border: 0; background: none;
+  border-bottom: 2px solid transparent; font-size: var(--font-size-small); color: var(--text);
+}
+.lc-skills button:hover { color: var(--text-focus); }
+.lc-skills button[aria-pressed="true"] { color: var(--text-strong); border-color: color-mix(in srgb, var(--tier) 80%, #fff); }
 .lc-plot { position: relative; height: 220px; margin-left: 84px; cursor: crosshair; touch-action: pan-y; border-bottom: 1px solid var(--border); }
 .lc-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .lc-line {
