@@ -105,6 +105,10 @@ export default async function RootLayout({
           <div className="row spread">
             <span>Project Aim · art by MeiQuing</span>
             <DiscordLink label="Join our Discord" />
+            <span className="row">
+              <Link href="/privacy">Privacy</Link>
+              <Link href="/terms">Terms</Link>
+            </span>
             <span>Scores come straight from osu!</span>
           </div>
         </footer>

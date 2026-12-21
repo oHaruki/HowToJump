@@ -109,6 +109,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.osuExpiresAt = account.expires_at;
         token.picture = me.avatar_url;
         token.name = me.username;
+      } else if (token.userId) {
+        // Ends the session on every device once the account is deleted.
+        const row = await db.query.users.findFirst({
+          where: eq(users.id, token.userId),
+          columns: { id: true },
+        });
+        if (!row) return null;
       }
       return token;
     },

@@ -23,6 +23,11 @@ const SAMPLE: Record<string, [string, string]> = {
   ribbons: ["#ffb84d", "#5fa6ff"],
   drift: ["#5fa6ff", "#4ef399"],
   current: ["#a2f0ff", "#8e44ad"],
+  contours: ["#4ef399", "#5fa6ff"],
+  aurora: ["#4ef399", "#8e44ad"],
+  silk: ["#f19bc2", "#8e44ad"],
+  trails: ["#ffb84d", "#5fa6ff"],
+  hole: ["#ffb84d", "#d21f3c"],
   goat: ["#a2f0ff", "#f19bc2"],
 };
 

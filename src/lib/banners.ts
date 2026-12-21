@@ -214,6 +214,141 @@ function ribbons(p: string, S: BannerInput): string {
   return SV(o + grain(p, 0.16));
 }
 
+type Stop = [offset: number, colour: string, opacity?: number];
+
+const vGrad = (id: string, stops: Stop[], dir = 'x1="0" y1="0" x2="0" y2="1"') =>
+  `<linearGradient id="${id}" ${dir}>${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a == null ? "" : ` stop-opacity="${a}"`}/>`).join("")}</linearGradient>`;
+
+const K = "#000000", W = "#ffffff";
+
+const rect = (fill: string) => `<rect width="800" height="200" fill="${fill}"/>`;
+
+/** `n` stars in the top `h` of the banner, one in five of them larger. */
+function stars(r: () => number, n: number, h: number): string {
+  let small = "", large = "";
+  for (let i = 0; i < n; i++) {
+    const d = `M${f(r() * 800)} ${f(r() * h)}h0`;
+    if (r() < 0.8) small += d;
+    else large += d;
+  }
+  return `<g stroke="#fff" stroke-linecap="round"><path d="${small}" stroke-width="1" stroke-opacity=".55"/><path d="${large}" stroke-width="1.9" stroke-opacity=".9"/></g>`;
+}
+
+/** The outline of hills around height `y`, closed along the bottom. */
+function ridge(N: (x: number, y: number) => number, y: number, amp: number, fr: number, k: number): string {
+  const pts: Pt[] = [];
+  for (let x = -10; x <= 810; x += 5) pts.push([x, y - (N(x * fr + k * 9.7, k * 3.3) * 1.5 + 0.25 * N(x * fr * 6 + k, k * 5.1)) * amp]);
+  return dpath(pts) + "L810 210L-10 210Z";
+}
+
+/** Height lines through the noise, a heavier one every fifth. */
+function contours(p: string, S: BannerInput): string {
+  const N = noise2(S.seed + 33), g = 6.25, C = 128, R = 32, levels = 21;
+  const v = Array.from({ length: R + 1 }, (_, j) => Array.from({ length: C + 1 }, (_, i) => N(i * g * 0.0058, j * g * 0.0058)));
+  let o = `<rect width="800" height="200" fill="${mix(S.c2, "#000000", 0.84)}"/>`;
+  for (let l = 0; l < levels; l++) {
+    const t = l / (levels - 1), h = t - 0.5, big = l % 5 === 0;
+    let d = "";
+    for (let j = 0; j < R; j++) {
+      for (let i = 0; i < C; i++) {
+        const c = [[i, j, v[j][i]], [i + 1, j, v[j][i + 1]], [i + 1, j + 1, v[j + 1][i + 1]], [i, j + 1, v[j + 1][i]]];
+        const cut: Pt[] = [];
+        for (let k = 0; k < 4; k++) {
+          const A = c[k], B = c[(k + 1) % 4];
+          if (A[2] > h === B[2] > h) continue;
+          const u = (h - A[2]) / (B[2] - A[2]);
+          cut.push([(A[0] + (B[0] - A[0]) * u) * g, (A[1] + (B[1] - A[1]) * u) * g]);
+        }
+        for (let k = 0; k + 1 < cut.length; k += 2) d += dpath([cut[k], cut[k + 1]]);
+      }
+    }
+    if (d) o += `<path d="${d}" fill="none" stroke="${mix(S.c2, S.c1, clamp(t * 1.8 - 0.4))}" stroke-width="${big ? 2 : 0.9}" stroke-opacity="${big ? 1 : 0.7}" stroke-linecap="round"/>`;
+  }
+  return SV(o + grain(p, 0.12));
+}
+
+/** Curtains of light over a dark ridge, each swaying at its own pace. */
+function aurora(p: string, S: BannerInput): string {
+  const r = rng(S.seed * 71 + 3), N = noise2(S.seed + 91), cols = [S.c1, S.c2, mix(S.c1, S.c2, 0.5)];
+  let o = `<defs>${vGrad(p + "sky", [[0, mix(S.c2, "#000000", 0.93)], [1, mix(S.c1, "#000000", 0.72)]])}`;
+  cols.forEach((c, i) => {
+    const top = cols[(i + 1) % 3];
+    o += vGrad(p + "au" + i, [[0, top, 0], [0.5, top, 0.35], [0.88, mix(c, "#ffffff", 0.15), 0.95], [1, c, 0]]);
+  });
+  o += `<filter id="${p}bl" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="5 2.5"/></filter></defs><rect width="800" height="200" fill="url(#${p}sky)"/>`;
+  o += stars(r, 130, 170);
+  for (let k = 0; k < 3; k++) {
+    let rays = "";
+    for (let x = -120; x < 920; x += 9) {
+      const base = 118 + k * 12 + N(x * 0.0042 + k * 7, k * 4.1) * 95, h = 95 + N(x * 0.02, k * 3 + 9) * 70;
+      const a = clamp(0.5 + N(x * 0.011 + 40, k * 6.3) * 1.5);
+      rays += `<rect x="${x}" y="${f(base - h)}" width="10" height="${f(h)}" fill="url(#${p}au${k})" opacity="${a.toFixed(2)}"/>`;
+    }
+    o += `<g class="au" style="animation-duration:${9 + k * 4}s;animation-delay:-${k * 5}s"><g filter="url(#${p}bl)">${rays}</g></g>`;
+  }
+  return SV(o + `<path d="${ridge(N, 172, 34, 0.007, 5)}" fill="${mix(S.c2, K, 0.95)}"/>`);
+}
+
+/** Star arcs turning around one point, over a line of trees. */
+function trails(p: string, S: BannerInput): string {
+  const r = rng(S.seed * 101 + 3), N = noise2(S.seed + 5), cx = 230 + r() * 340, cy = 128;
+  let o = `<defs>${vGrad(p + "s", [[0, mix(S.c2, K, 0.9)], [0.6, mix(S.c2, K, 0.68)], [1, mix(mix(S.c1, S.c2, 0.4), K, 0.25)]])}</defs>` + rect(`url(#${p}s)`), g = "";
+  for (let R = 5; R < 620; R += 1.7 + r() * 2.2) {
+    const m = 1 + Math.floor(r() * 2.4);
+    for (let q = 0; q < m; q++) {
+      const a = r() * 6.283, l = 0.35 + r() * 0.75, b = a + l, t = r();
+      const c = t < 0.4 ? mix(S.c1, W, 0.35) : t < 0.7 ? mix(S.c2, W, 0.4) : W;
+      g += `<path d="M${f(cx + Math.cos(a) * R)} ${f(cy + Math.sin(a) * R)}A${f(R)} ${f(R)} 0 0 1 ${f(cx + Math.cos(b) * R)} ${f(cy + Math.sin(b) * R)}" stroke="${c}" stroke-width="${(0.5 + r() ** 3 * 1.5).toFixed(2)}" stroke-opacity="${(0.25 + r() * 0.65).toFixed(2)}"/>`;
+    }
+  }
+  o += `<g class="tr" style="transform-origin:${f(cx)}px ${cy}px" fill="none" stroke-linecap="round">${g}</g>`;
+  const dk = mix(S.c2, K, 0.93); let t = "";
+  for (let x = -6; x < 806; x += 4 + r() * 7) {
+    const y = 176 - (N(x * 0.006 + 9.7, 3.3) * 1.5) * 26 + 6, h = 12 + r() * 20, w = h * 0.23;
+    t += `M${f(x)} ${f(y - h)}l${f(w * 0.55)} ${f(h * 0.4)}h${f(-w * 0.2)}l${f(w * 0.55)} ${f(h * 0.4)}h${f(-w * 0.2)}l${f(w * 0.5)} ${f(h * 0.4)}h${f(-w * 2.4)}l${f(w * 0.5)} ${f(-h * 0.4)}h${f(-w * 0.2)}l${f(w * 0.55)} ${f(-h * 0.4)}h${f(-w * 0.2)}Z`;
+  }
+  return SV(o + `<path d="${ridge(N, 176, 26, 0.006, 1)}" fill="${dk}"/><path d="${t}" fill="${dk}"/>`);
+}
+
+/** A bright disk around a dark centre, with light streaming along the front. */
+function blackHole(p: string, S: BannerInput): string {
+  const r = rng(S.seed * 113 + 3), hot = mix(S.c1, W, 0.8), tilt = -14 + r() * 10, cx = 400, cy = 92;
+  let o = `<defs><radialGradient id="${p}h" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="92"><stop offset=".46" stop-color="${hot}" stop-opacity="0"/><stop offset=".52" stop-color="${hot}"/><stop offset=".6" stop-color="${S.c1}" stop-opacity=".85"/><stop offset=".78" stop-color="${S.c2}" stop-opacity=".4"/><stop offset="1" stop-color="${S.c2}" stop-opacity="0"/></radialGradient><radialGradient id="${p}a"><stop offset="0" stop-color="${S.c1}" stop-opacity=".5"/><stop offset=".4" stop-color="${S.c2}" stop-opacity=".22"/><stop offset="1" stop-color="${S.c2}" stop-opacity="0"/></radialGradient><radialGradient id="${p}d"><stop offset="0" stop-color="${K}" stop-opacity=".5"/><stop offset="1" stop-color="${K}" stop-opacity="0"/></radialGradient><filter id="${p}b" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
+  o += rect(mix(S.c2, K, 0.95)) + stars(r, 230, 200) + `<g transform="translate(${cx} ${cy}) rotate(${f(tilt)})"><ellipse rx="380" ry="110" fill="url(#${p}a)"/>`;
+  let back = "", front = "", run = "";
+  for (let i = 0; i < 46; i++) {
+    const t = i / 45, R = 62 + t * 250, y = R * 0.115, c = t < 0.25 ? mix(hot, S.c1, t * 4) : mix(S.c1, S.c2, (t - 0.25) / 0.75), al = (0.95 * (1 - t) ** 1.25 * (0.55 + r() * 0.45) + 0.03).toFixed(2), w = (1.2 + r() * 2.2).toFixed(1);
+    back += `<path d="M${-R} 0A${R} ${f(y)} 0 0 1 ${R} 0" stroke="${c}" stroke-opacity="${al}" stroke-width="${w}"/>`;
+    front += `<path d="M${-R} 0A${R} ${f(y)} 0 0 0 ${R} 0" stroke="${c}" stroke-opacity="${al}" stroke-width="${w}"/>`;
+    if (i % 2) run += `<path class="dk" pathLength="100" style="animation-duration:${f(3 + t * 9)}s;animation-delay:-${f(r() * 12)}s" d="M${-R} 0A${R} ${f(y)} 0 0 0 ${R} 0" stroke="${mix(c, W, 0.55)}" stroke-width="1.3" stroke-opacity="${(0.95 - t * 0.55).toFixed(2)}"/>`;
+  }
+  o += `<g fill="none"><g filter="url(#${p}b)">${back}</g>${back}</g><circle r="92" fill="url(#${p}h)"/><circle r="45" fill="#000"/><circle r="46.5" fill="none" stroke="${mix(hot, W, 0.5)}" stroke-width="1.6"/><g fill="none"><g filter="url(#${p}b)" opacity=".9">${front}</g>${front}${run}</g><ellipse cx="215" rx="190" ry="70" fill="url(#${p}d)"/></g>`;
+  return SV(o);
+}
+
+/** Threads drawn between pairs of waves, so each sheet seems to fold. */
+function silk(p: string, S: BannerInput): string {
+  const r = rng(S.seed * 107 + 3), cs: Array<[string, string]> = [[S.c2, S.c1], [S.c1, mix(S.c1, W, 0.6)], [mix(S.c1, S.c2, 0.5), S.c2]];
+  let o = `<defs>${vGrad(p + "b", [[0, mix(S.c2, K, 0.93)], [0.5, mix(S.c2, K, 0.8)], [1, mix(S.c1, K, 0.9)]], `x1="0" y1="0" x2="1" y2="1"`)}</defs>` + rect(`url(#${p}b)`);
+  const wave = (y: number, A: number) => { const a = r() * 6.28, b = r() * 6.28, k = 0.7 + r() * 0.7, k2 = 1.6 + r() * 1.1; return (x: number) => y + Math.sin((x / 800) * 6.28 * k + a) * A + Math.sin((x / 800) * 6.28 * k2 + b) * A * 0.42; };
+  cs.forEach(([a, b], q) => {
+    const A = wave(75 + r() * 50, 62), B = wave(80 + r() * 50, 72), C = wave(100, 34), n = 58;
+    o += `<g fill="none" stroke-width=".9" style="mix-blend-mode:screen">`;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), pts: string[] = [];
+      let px = 0, py = 0;
+      for (let x = -40; x <= 840; x += 22) {
+        const y = A(x) * (1 - t) + B(x) * t + (C(x) - 100) * Math.sin(t * 3.14) * 0.9;
+        pts.push(pts.length ? `Q${px} ${f(py)} ${(px + x) / 2} ${f((py + y) / 2)}` : `M${x} ${f(y)}`); px = x; py = y;
+      }
+      const e = Math.abs(t - 0.5) * 2;
+      o += `<path d="${pts.join("")}" stroke="${mix(a, b, t)}" stroke-opacity="${(0.24 + e ** 5 * 0.6).toFixed(2)}"/>`;
+    }
+    o += "</g>";
+  });
+  return SV(o);
+}
+
 const GOAT = ["#9fe2d0", "#c7b8f0", "#ffd8e4"];
 
 /** A banner's SVG. `p` keeps its ids apart from other banners on the page. */
@@ -226,6 +361,11 @@ export function bannerSvg(id: string, S: BannerInput, p: string, still = false):
     case "flow": return flow(S, [S.c1, S.c2, mix(S.c1, "#ffffff", 0.55)], mix(S.c2, "#000000", 0.87));
     case "ribbons": return ribbons(p, S);
     case "current": return current(S, [S.c1, S.c2, mix(S.c1, "#ffffff", 0.55)], mix(S.c2, "#000000", 0.88));
+    case "contours": return contours(p, S);
+    case "aurora": return aurora(p, S);
+    case "trails": return trails(p, S);
+    case "hole": return blackHole(p, S);
+    case "silk": return silk(p, S);
     case "goat": return current(S, GOAT, "#0e1717");
     default: return "";
   }

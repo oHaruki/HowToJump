@@ -1,0 +1,14 @@
+/* The privacy and terms pages. */
+.legal { display: flex; flex-direction: column; gap: 34px; max-width: 72ch; }
+.legal section { display: flex; flex-direction: column; gap: 12px; }
+.legal h2 { font-size: 22px; }
+.legal ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.legal b { color: var(--text-strong); font-weight: 600; }
+.legal a { color: var(--text-focus); text-decoration: underline; text-underline-offset: 2px; }
+.legal-operator { display: flex; flex-direction: column; gap: 2px; font-style: normal; }
+
+/* The delete form on the account page. */
+.account-delete { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 8px; }
+.account-delete input { width: min(320px, 100%); }
+.account-delete-btn:not(:disabled) { color: #fff; background: #b3263a; border-color: #b3263a; }
+.account-error { color: var(--danger); }

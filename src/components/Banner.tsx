@@ -8,7 +8,7 @@ const CONFETTI = ["#ff4fa3", "#f0d959", "#4ef399", "#5fa6ff", "#ff6a3d"];
 
 /** Particles for a banner effect. */
 export function Particles({ kind, count = 14 }: { kind: string; count?: number }) {
-  const base = kind === "spark" ? 2.5 : kind === "firefly" ? 3 : 5;
+  const base = kind === "spark" ? 2.5 : kind === "firefly" || kind === "meteor" ? 3 : 5;
   return (
     <div className="fx" aria-hidden="true">
       {Array.from({ length: count }, (_, i) => {
@@ -19,7 +19,7 @@ export function Particles({ kind, count = 14 }: { kind: string; count?: number }
             className={kind}
             style={{
               left: r * 100 + "%",
-              top: kind === "spark" || kind === "firefly" ? 8 + q * 80 + "%" : undefined,
+              top: kind === "spark" || kind === "firefly" ? 8 + q * 80 + "%" : kind === "meteor" ? q * 60 + "%" : undefined,
               background: kind === "confetti" ? CONFETTI[i % CONFETTI.length] : undefined,
               animationDuration: (base + q * base).toFixed(1) + "s",
               animationDelay: "-" + (q * 8).toFixed(1) + "s",

@@ -67,8 +67,13 @@ export const ITEMS: Item[] = [
   { id: "glass", slot: "banner", name: "Stained glass", note: "Coloured panes with dark leading", price: 700 },
   { id: "flow", slot: "banner", name: "Flow", note: "Hundreds of strokes following a current", price: 800 },
   { id: "ribbons", slot: "banner", name: "Ribbons", note: "Thick painted strokes on the same current", price: 800 },
+  { id: "contours", slot: "banner", name: "Contours", note: "Height lines, like a map of hills", price: 800 },
+  { id: "silk", slot: "banner", name: "Silk", note: "Fine threads folding over each other", price: 800 },
   { id: "drift", slot: "banner", name: "Drifting mesh", note: "The mesh, slowly moving", price: 1500, moving: true },
   { id: "current", slot: "banner", name: "Current", note: "Light streaming along the flow lines", price: 1500, moving: true },
+  { id: "aurora", slot: "banner", name: "Aurora", note: "Northern lights swaying over a ridge", price: 1800, moving: true },
+  { id: "trails", slot: "banner", name: "Star trails", note: "The night sky turning over a forest", price: 1800, moving: true },
+  { id: "hole", slot: "banner", name: "Black hole", note: "Light circling the edge", price: 2000, moving: true },
   { id: "goat", slot: "banner", name: "GOAT flow", note: "", price: 0, earned: "goat", moving: true },
 
   { id: "snow", slot: "effect", name: "Snowfall", note: "", price: 1200 },
@@ -76,6 +81,7 @@ export const ITEMS: Item[] = [
   { id: "spark", slot: "effect", name: "Twinkle", note: "", price: 1200 },
   { id: "petal", slot: "effect", name: "Petals", note: "", price: 1200 },
   { id: "ember", slot: "effect", name: "Embers", note: "", price: 1200 },
+  { id: "meteor", slot: "effect", name: "Shooting stars", note: "", price: 1200 },
   { id: "confetti", slot: "effect", name: "Confetti", note: "", price: 0, earned: "packup" },
 
   { id: "note", slot: "flair", name: "Note", note: "", price: 500 },

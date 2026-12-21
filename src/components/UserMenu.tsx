@@ -163,6 +163,10 @@ export function UserMenu({
             osu! profile<span className="um-ext" aria-hidden="true">↗</span>
           </a>
 
+          <Link className="menu-item" href="/account" role="menuitem" onClick={() => setOpen(false)}>
+            Account
+          </Link>
+
           <hr className="sep" />
           <form action={signOutAction}>
             <button className="menu-item danger" type="submit" role="menuitem">
