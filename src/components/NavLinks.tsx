@@ -12,9 +12,9 @@ const isActive = (path: string, l: NavLink) => [l.href, ...(l.also ?? [])].some(
 
 /**
  * The section links: in the bar on wide screens, and behind a menu button
- * that opens a panel under the bar on narrow ones.
+ * that opens a panel under the bar on narrow ones, with `extra` below them.
  */
-export function NavLinks({ links }: { links: NavLink[] }) {
+export function NavLinks({ links, extra }: { links: NavLink[]; extra?: React.ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -73,6 +73,7 @@ export function NavLinks({ links }: { links: NavLink[] }) {
                 {l.label}
               </Link>
             ))}
+            {extra}
           </nav>
         ) : null}
       </div>

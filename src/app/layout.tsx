@@ -8,6 +8,7 @@ import { getBell } from "@/lib/queries";
 import { AlphaNotice } from "@/components/AlphaNotice";
 import { AuthButton } from "@/components/AuthButton";
 import { ChangesBell } from "@/components/ChangesBell";
+import { DiscordLink } from "@/components/DiscordLink";
 import { NavLinks } from "@/components/NavLinks";
 import { SITE_NAME } from "@/lib/site";
 import { menuState } from "@/lib/wallet";
@@ -68,8 +69,9 @@ export default async function RootLayout({
               <span className="brand-mark" />
               Project Aim
             </Link>
-            <NavLinks links={links} />
+            <NavLinks links={links} extra={<DiscordLink label="Join our Discord" />} />
             <div className="nav-tools">
+              <DiscordLink />
               {bell ? (
                 <ChangesBell changes={bell.changes} seenAt={bell.seenAt?.toISOString() ?? null} />
               ) : null}
@@ -100,6 +102,7 @@ export default async function RootLayout({
         <footer className="wrap">
           <div className="row spread">
             <span>Project Aim · art by MeiQuing</span>
+            <DiscordLink label="Join our Discord" />
             <span>Scores come straight from osu!</span>
           </div>
         </footer>
