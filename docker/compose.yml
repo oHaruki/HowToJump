@@ -101,6 +101,7 @@ services:
       DISCORD_SCORES_CHANNEL_ID: ${DISCORD_SCORES_CHANNEL_ID:-}
       DISCORD_RECORDS_CHANNEL_ID: ${DISCORD_RECORDS_CHANNEL_ID:-}
       DISCORD_MAPS_CHANNEL_ID: ${DISCORD_MAPS_CHANNEL_ID:-}
+      DISCORD_DAILY_CHANNEL_ID: ${DISCORD_DAILY_CHANNEL_ID:-}
     expose:
       - "3000"
 
@@ -128,6 +129,44 @@ services:
             -H "Authorization: Bearer $$SYNC_TOKEN" || echo 'sync call failed'
           echo
           sleep 60
+        done
+
+  # Dumps the database once a day into ../backups and keeps the newest 14.
+  # Looks every ten minutes and dumps when the last one is a day old. A dump
+  # is read back before it counts, and old ones go only after a new one is in.
+  # Files belong to whoever owns this folder, readable by them alone.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-howtojump}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-howtojump}
+      PGDATABASE: ${POSTGRES_DB:-howtojump}
+    volumes:
+      - ../backups:/backups
+      - ./compose.yml:/owner:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        umask 077
+        while true; do
+          if [ -z "$$(find /backups -name 'projectaim-*.dump' -mmin -1435)" ]; then
+            file=/backups/projectaim-$$(date -u +%Y-%m-%d-%H%M).dump
+            if pg_dump -Fc -f /backups/partial.tmp && pg_restore --list /backups/partial.tmp >/dev/null; then
+              mv /backups/partial.tmp "$$file"
+              chown "$$(stat -c %u:%g /owner)" /backups "$$file"
+              ls -1 /backups/projectaim-*.dump | sort -r | tail -n +15 | xargs -r rm -f
+              echo "saved $$file"
+            else
+              rm -f /backups/partial.tmp
+              echo "backup failed, trying again in ten minutes"
+            fi
+          fi
+          sleep 600
         done
 
   caddy:

@@ -148,6 +148,13 @@
       "when": 1797678681254,
       "tag": "0020_points",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797837159507,
+      "tag": "0021_play_history",
+      "breakpoints": true
     }
   ]
 }

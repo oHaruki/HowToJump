@@ -4,7 +4,7 @@ import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { MAIN_LEVEL, progressText } from "@/lib/levels";
 import {
-  getPlayerTallies, getRankOf, getRankings, getTopPlays, type PlayerTally, type RankingRow,
+  getPlayerTallies, getRankOf, getRankedCountries, getRankings, getTopPlays, type PlayerTally, type RankingRow,
   type TopPlay,
 } from "@/lib/queries";
 import {
@@ -13,6 +13,7 @@ import {
 import { RankIcon } from "@/components/RankIcon";
 import { Flag, GradeLetter, SectionHead, mapHref } from "@/components/ui";
 import { BankPager } from "@/components/BankPager";
+import { BoardFilters } from "@/components/BoardFilters";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { cleanLook } from "@/lib/cosmetics";
 import { Banner } from "@/components/Banner";
@@ -30,16 +31,21 @@ const NO_TALLY: PlayerTally = { clears: 0, fcs: 0, sss: 0, ss: 0, s: 0 };
 /** Players ranked by their EXP, or single plays ranked by theirs. */
 type View = "players" | "scores";
 
+/** A name search and a country, either empty. The search is for players only. */
+type Filter = { q: string; country: string | null };
+
 /** A board's URL. Players and the main board live at the bare URL. */
-function boardQuery(view: View, category: string | null): string {
+function boardQuery(view: View, category: string | null, { q: name, country }: Filter): string {
   const q = new URLSearchParams();
   if (view === "scores") q.set("view", "scores");
   if (category) q.set("board", categorySlug(category));
+  if (country) q.set("country", country);
+  if (name && view === "players") q.set("q", name);
   return q.toString();
 }
 
-const boardHref = (view: View, category: string | null) => {
-  const q = boardQuery(view, category);
+const boardHref = (view: View, category: string | null, filter: Filter) => {
+  const q = boardQuery(view, category, filter);
   return q ? "/leaderboard?" + q : "/leaderboard";
 };
 
@@ -47,23 +53,30 @@ const boardHref = (view: View, category: string | null) => {
  * The EXP leaderboards, laid out like osu!'s rankings. Players ranks each
  * player by their level's EXP; Scores ranks every play by what it earned.
  * Both read the main level by default, or one category. Your own row is
- * highlighted, and pinned below the table when it is on another page.
+ * highlighted, and pinned below the table when it is on another page. A
+ * country narrows either board to its players, and a name finds one.
  */
 export default async function LeaderboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; board?: string; view?: string }>;
+  searchParams: Promise<{ page?: string; board?: string; view?: string; q?: string; country?: string }>;
 }) {
   const sp = await searchParams;
   const category = categoryBySlug(sp.board);
   const view: View = sp.view === "scores" ? "scores" : "players";
   const page = Number(sp.page) || 1;
-  const me = (await auth())?.userId ?? null;
+  const filter: Filter = {
+    q: typeof sp.q === "string" ? sp.q.trim().slice(0, 40) : "",
+    country: typeof sp.country === "string" && /^[A-Z]{2}$/.test(sp.country) ? sp.country : null,
+  };
+  const [session, countries] = await Promise.all([auth(), getRankedCountries()]);
+  const me = session?.userId ?? null;
 
   const nav = (
     <div className="stack">
-      <ViewSwitch view={view} category={category} />
-      <BoardSwitch view={view} current={category} />
+      <ViewSwitch view={view} category={category} filter={filter} />
+      <BoardSwitch view={view} current={category} filter={filter} />
+      <BoardFilters countries={countries} search={view === "players"} />
     </div>
   );
 
@@ -74,15 +87,15 @@ export default async function LeaderboardPage({
         title={category ? shortCategory(category) + " Leaderboard" : "Project Aim Leaderboard"}
       />
       {view === "scores" ? (
-        <ScoresBoard category={category} page={page} me={me} nav={nav} />
+        <ScoresBoard category={category} page={page} me={me} nav={nav} filter={filter} />
       ) : (
-        <PlayersBoard category={category} page={page} me={me} nav={nav} />
+        <PlayersBoard category={category} page={page} me={me} nav={nav} filter={filter} />
       )}
     </div>
   );
 }
 
-function ViewSwitch({ view, category }: { view: View; category: string | null }) {
+function ViewSwitch({ view, category, filter }: { view: View; category: string | null; filter: Filter }) {
   const views: Array<{ view: View; label: string }> = [
     { view: "players", label: "Players" },
     { view: "scores", label: "Scores" },
@@ -92,7 +105,7 @@ function ViewSwitch({ view, category }: { view: View; category: string | null })
       {views.map((v) => (
         <Link
           key={v.view}
-          href={boardHref(v.view, category)}
+          href={boardHref(v.view, category, filter)}
           scroll={false}
           aria-current={v.view === view ? "page" : undefined}
         >
@@ -104,7 +117,7 @@ function ViewSwitch({ view, category }: { view: View; category: string | null })
 }
 
 /** The main board, then one per category. */
-function BoardSwitch({ view, current }: { view: View; current: string | null }) {
+function BoardSwitch({ view, current, filter }: { view: View; current: string | null; filter: Filter }) {
   const boards = [
     { label: "Main", category: null as string | null },
     ...CATEGORIES.map((c) => ({ label: shortCategory(c), category: c })),
@@ -114,7 +127,7 @@ function BoardSwitch({ view, current }: { view: View; current: string | null }) 
       {boards.map((b) => (
         <Link
           key={b.label}
-          href={boardHref(view, b.category)}
+          href={boardHref(view, b.category, filter)}
           scroll={false}
           aria-current={b.category === current ? "page" : undefined}
         >
@@ -125,13 +138,19 @@ function BoardSwitch({ view, current }: { view: View; current: string | null }) 
   );
 }
 
-type BoardProps = { category: string | null; page: number; me: number | null; nav: ReactNode };
+type BoardProps = {
+  category: string | null;
+  page: number;
+  me: number | null;
+  nav: ReactNode;
+  filter: Filter;
+};
 
-async function PlayersBoard({ category, page, me, nav }: BoardProps) {
+async function PlayersBoard({ category, page, me, nav, filter }: BoardProps) {
   const scope = category ?? MAIN_LEVEL;
   const [board, mine] = await Promise.all([
-    getRankings(scope, page),
-    me ? getRankOf(me, scope) : null,
+    getRankings(scope, page, filter),
+    me && !filter.q ? getRankOf(me, scope, filter.country) : null,
   ]);
   const mineShown = !!mine && board.rows.some((r) => r.userId === mine.userId);
   const tallies = await getPlayerTallies(
@@ -147,7 +166,11 @@ async function PlayersBoard({ category, page, me, nav }: BoardProps) {
           <RankTable rows={board.rows} tallies={tallies} me={me} />
         ) : (
           <p className="small">
-            {category
+            {filter.q
+              ? "No player on this board has “" + filter.q + "” in their name."
+              : filter.country
+              ? "Nobody from this country has EXP here yet."
+              : category
               ? "Nobody has EXP in " + category + " yet. Play any of its maps to be the first."
               : "Nobody has EXP here yet. Play any map from the bank to be the first."}
           </p>
@@ -167,15 +190,15 @@ async function PlayersBoard({ category, page, me, nav }: BoardProps) {
         pageCount={board.pageCount}
         total={board.total}
         pageSize={board.pageSize}
-        query={boardQuery("players", category)}
+        query={boardQuery("players", category, filter)}
         noun={["player", "players"]}
       />
     </>
   );
 }
 
-async function ScoresBoard({ category, page, me, nav }: BoardProps) {
-  const board = await getTopPlays(category, page, me);
+async function ScoresBoard({ category, page, me, nav, filter }: BoardProps) {
+  const board = await getTopPlays(category, page, me, filter.country);
   const mineShown = !!board.mine && board.rows.some((r) => r.scoreId === board.mine!.scoreId);
 
   return (
@@ -186,7 +209,9 @@ async function ScoresBoard({ category, page, me, nav }: BoardProps) {
           <ScoreTable rows={board.rows} me={me} />
         ) : (
           <p className="small">
-            {category
+            {filter.country
+              ? "Nobody from this country has a score here yet."
+              : category
               ? "Nobody has a score in " + category + " yet. Play any of its maps to be the first."
               : "Nobody has a score here yet. Play any map from the bank to be the first."}
           </p>
@@ -206,7 +231,7 @@ async function ScoresBoard({ category, page, me, nav }: BoardProps) {
         pageCount={board.pageCount}
         total={board.total}
         pageSize={board.pageSize}
-        query={boardQuery("scores", category)}
+        query={boardQuery("scores", category, filter)}
         noun={["score", "scores"]}
       />
     </>

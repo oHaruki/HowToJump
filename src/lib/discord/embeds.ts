@@ -1,6 +1,7 @@
-import type { BankRow, ScoreLine } from "@/lib/queries";
+import type { BankRow, DailyScore, GainPick, ScoreLine } from "@/lib/queries";
 import { entryName, gradeText } from "@/lib/queries";
 import { playExp } from "@/lib/levels";
+import { goalText } from "@/lib/gains";
 import type { SpecialPack } from "@/lib/packs";
 import { shortCategory, tierByOrder } from "@/lib/tiers";
 import { clamp, fitLines, md, type Embed, type EmbedField, type Message } from "@/lib/discord/api";
@@ -322,6 +323,86 @@ export function newEntriesMessage(rows: BankRow[]): Message {
         description: fitLines(lines),
       },
     ],
+  };
+}
+
+/* ------------------------------------------------------- map of the day */
+
+const MEDALS = ["🥇", "🥈", "🥉"];
+
+const misses = (n: number) => n + (n === 1 ? " miss" : " misses");
+
+/** One place on a day's board. */
+function dailyLine(s: DailyScore): string {
+  const place = MEDALS[s.rank - 1] ?? "**#" + s.rank + "**";
+  const accuracy = s.accuracy == null ? "" : " · " + s.accuracy.toFixed(2) + "%";
+  return place + " " + md(s.username) + " · **" + s.grade + "** · " + misses(s.missCount) + accuracy;
+}
+
+/** The map of the day, with the board so far under it. */
+export function dailyEmbed(day: string, r: BankRow, board: DailyScore[]): Embed {
+  const ends = Math.floor(Date.parse(day + "T00:00:00Z") / 1000) + 86_400;
+  return {
+    color: placeColor(r),
+    author: { name: "Map of the day", url: siteUrl("/daily") },
+    title: entryName(nameOf(r)),
+    url: mapUrl(r),
+    thumbnail: cover(r.osuBeatmapsetId),
+    description: board.length
+      ? board.slice(0, 5).map(dailyLine).join("\n")
+      : "Nobody has passed it today yet.",
+    fields: [
+      { name: "Pack", value: packText(r), inline: true },
+      { name: "Stars", value: stars(r.stars), inline: true },
+      { name: "Length", value: r.drain || "?", inline: true },
+      { name: "Ends", value: "<t:" + ends + ":R>", inline: true },
+    ],
+    footer: { text: categoryText(r.categories) + (r.mapper ? " · mapped by " + r.mapper : "") },
+  };
+}
+
+/** How a day's map ended: the top three, or nothing when nobody passed it. */
+export function dailyResultEmbed(day: string, r: BankRow, board: DailyScore[]): Embed | null {
+  const [winner] = board;
+  if (!winner) return null;
+  return {
+    color: placeColor(r),
+    author: { name: "Yesterday's map of the day", url: siteUrl("/daily?day=" + day) },
+    title: "🏆 " + md(winner.username) + " won " + entryName(nameOf(r)),
+    url: siteUrl("/daily?day=" + day),
+    thumbnail: winner.avatarUrl ? { url: winner.avatarUrl } : cover(r.osuBeatmapsetId),
+    description: board.slice(0, 3).map(dailyLine).join("\n"),
+    footer: { text: board.length + (board.length === 1 ? " player" : " players") + " passed it" },
+  };
+}
+
+/* ------------------------------------------------------- maps to play */
+
+/** The maps that would raise a player's level most, a line each. */
+export function gainsEmbed(who: PlayerLike, picks: GainPick[]): Embed {
+  return {
+    color: placeColor(picks[0]?.map),
+    author: playerAuthor(who, "maps to play"),
+    title: "What raises your level",
+    description: picks
+      .map(({ map, gain }) =>
+        "[" + clamp(md(entryName(nameOf(map))), 90) + "](" + mapUrl(map) + ")\n" +
+        packText(map) + " · " + goalText(gain.goal) + " · **+" + fmt(gain.exp) + " " +
+        shortCategory(gain.category) + " EXP**",
+      )
+      .join("\n\n"),
+  };
+}
+
+/** Maps near a player's star rating, for one with no plays to work from. */
+export function picksEmbed(who: PlayerLike, target: number, maps: BankRow[]): Embed {
+  return {
+    color: placeColor(maps[0]),
+    author: playerAuthor(who, "maps to play"),
+    title: "Maps around " + target.toFixed(2) + "★",
+    description: maps
+      .map((r) => "[" + clamp(md(entryName(nameOf(r))), 90) + "](" + mapUrl(r) + ")\n" + packText(r) + " · " + stars(r.stars))
+      .join("\n\n"),
   };
 }
 

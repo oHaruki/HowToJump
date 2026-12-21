@@ -89,7 +89,7 @@ export type Message = { content?: string; embeds?: Embed[] };
 
 /** Escapes Discord markdown, so a name like some_name_here stays literal. */
 export function md(text: string): string {
-  return text.replace(/[\*_~`|>]/g, "\$&");
+  return text.replace(/[\*_~`|>]/g, "\\$&");
 }
 
 /** Cuts a string to a length Discord accepts. */

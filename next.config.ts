@@ -9,6 +9,8 @@ const config: NextConfig = {
   headers: async () => [
     { source: "/ranks/:path*", headers: [{ key: "Cache-Control", value: "private, no-cache" }] },
   ],
+  // Files the profile card reads from disk, which the standalone build would leave out.
+  outputFileTracingIncludes: { "/u/[osuUserId]/card": ["./src/assets/**/*"] },
   images: {
     // osu! serves all beatmap cover art from this host.
     remotePatterns: [{ protocol: "https", hostname: "assets.ppy.sh" }],

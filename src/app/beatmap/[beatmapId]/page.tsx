@@ -9,7 +9,7 @@ import { playExp } from "@/lib/levels";
 import { normalizeMod } from "@/lib/mods";
 import {
   BOARD_ORDER_TEXT, getBeatmapPage, getEntryLeaderboard, getEntryPlayerCount,
-  getEntryRankOf, getPackVotes, type BeatmapEntry, type BoardScore,
+  getEntryRankOf, getPackVotes, getPlaysOn, type BeatmapEntry, type BoardScore,
 } from "@/lib/queries";
 import { NO_VOTES, type VoteTally } from "@/lib/votes";
 import { secondsToDrain } from "@/lib/import/parse";
@@ -25,6 +25,7 @@ import { CategoryIcon } from "@/components/TagIcons";
 import { timeAgo } from "@/lib/time";
 import { SITE_NAME } from "@/lib/site";
 import { PlayerName } from "@/components/PlayerName";
+import { YourPlays } from "@/components/YourPlays";
 
 export const dynamic = "force-dynamic";
 
@@ -118,11 +119,12 @@ export default async function BeatmapPage(props: Props) {
 
   const session = await auth();
   const userId = session?.userId ?? null;
-  const [board, players, mine, votes] = await Promise.all([
+  const [board, players, mine, votes, history] = await Promise.all([
     getEntryLeaderboard(map.entryId, 50),
     getEntryPlayerCount(map.entryId),
     userId ? getEntryRankOf(map.entryId, userId) : null,
     getPackVotes([map.entryId], userId),
+    userId ? getPlaysOn(map.entryId, userId) : null,
   ]);
 
   const tier = tierByOrder(map.tierOrder);
@@ -140,6 +142,8 @@ export default async function BeatmapPage(props: Props) {
         signedIn={userId != null}
         staff={can(session, "maps.vote")}
       />
+
+      {history?.plays ? <YourPlays {...history} /> : null}
 
       <section className="sb">
         <div className="sb-head">

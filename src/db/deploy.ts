@@ -12,6 +12,7 @@
  *   8. Levels, where the rules or the players above changed.
  *   9. Play EXP, for players with a score that has none stored.
  *  10. The points launch gift, and each player's pack so far, once.
+ *  11. The play and level history, started from what is stored, once.
  */
 import "./env";
 import { createHash } from "node:crypto";
@@ -20,7 +21,9 @@ import { fileURLToPath } from "node:url";
 import { and, eq, inArray, isNotNull, isNull, sql as raw } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { db, sql } from "@/lib/db";
-import { auditLog, entries, pointEntries, scores, siteConfig, userLevels } from "@/lib/schema";
+import {
+  auditLog, entries, levelHistory, playHistory, pointEntries, scores, siteConfig, userLevels,
+} from "@/lib/schema";
 import { MAIN_LEVEL } from "@/lib/levels";
 import { launchPoints } from "@/lib/points";
 import { clearOffModScores, rebuildLevelsIfRulesChanged, refreshProgress } from "@/lib/osu/sync";
@@ -215,6 +218,46 @@ async function giveLaunchPoints() {
   console.log("Gave the points launch gift to " + gifts.length + " players");
 }
 
+/** Where the histories are marked started. */
+const HISTORY_KEY = "history_start";
+
+/**
+ * Once: puts every stored score in the play history, and starts the level
+ * history from the logged level changes and the levels as they stand.
+ */
+async function startHistory() {
+  const [done] = await db
+    .select({ value: siteConfig.value })
+    .from(siteConfig)
+    .where(eq(siteConfig.key, HISTORY_KEY));
+  if (done) return;
+
+  await db.execute(raw`
+    insert into ${playHistory}
+      (osu_score_id, user_id, entry_id, passed, completion, miss_count, accuracy, max_combo,
+       is_fc, is_perfect, mods, grade, grade_rank, played_at)
+    select osu_score_id, user_id, entry_id, true, 100, miss_count, accuracy, max_combo,
+       is_fc, is_perfect, mods, grade, grade_rank, coalesce(played_at, created_at)
+    from ${scores}
+    where osu_score_id is not null and not is_hidden
+    on conflict do nothing`);
+  await db.execute(raw`
+    insert into ${levelHistory} (user_id, scope, day, exp, tier_order, progress)
+    select distinct on (c.user_id, l.key, day)
+      c.user_id, l.key, (c.created_at at time zone 'UTC')::date as day,
+      (l.value->>'exp')::float8::int, (l.value->>'tierOrder')::int, (l.value->>'progress')::int
+    from level_changes c, jsonb_each(c.after) l
+    order by c.user_id, l.key, day, c.created_at desc, c.id desc
+    on conflict do nothing`);
+  await db.execute(raw`
+    insert into ${levelHistory} (user_id, scope, day, exp, tier_order, progress)
+    select user_id, scope, (now() at time zone 'UTC')::date, exp, tier_order, progress
+    from ${userLevels}
+    on conflict do nothing`);
+  await db.insert(siteConfig).values({ key: HISTORY_KEY, value: "started" }).onConflictDoNothing();
+  console.log("Started the play and level history");
+}
+
 async function main() {
   if (await adoptPushedDatabase()) {
     console.log("Built with db:push before migrations were tracked; took it from there");
@@ -285,6 +328,7 @@ async function main() {
   if (unpriced.length) console.log("Stored play EXP for " + unpriced.length + " players");
 
   await giveLaunchPoints();
+  await startHistory();
 
   await sql.end();
 }

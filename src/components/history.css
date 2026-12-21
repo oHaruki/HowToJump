@@ -1,0 +1,42 @@
+/* A level over time: the pack lines, the level's line, and the day read out. */
+.lc { display: flex; flex-direction: column; gap: 16px; }
+.lc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.lc-read { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; }
+.lc-read b { color: var(--text-strong); font-size: 18px; }
+.lc-plot { position: relative; height: 220px; margin-left: 84px; cursor: crosshair; touch-action: pan-y; border-bottom: 1px solid var(--border); }
+.lc-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.lc-line {
+  fill: none; stroke: color-mix(in srgb, var(--tier) 80%, #fff); stroke-width: 2;
+  stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke;
+}
+.lc-fill { fill: var(--tier); opacity: 0.1; }
+.lc-pack {
+  position: absolute; left: -84px; right: 0; height: 0; border-top: 1px solid var(--border-soft);
+  font-size: 12px; line-height: 1; color: var(--text-dark); padding-top: 5px;
+}
+.lc-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border); pointer-events: none; }
+.lc-dot {
+  position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; pointer-events: none;
+  background: color-mix(in srgb, var(--tier) 80%, #fff); box-shadow: 0 0 0 2px var(--bg-b);
+}
+.lc-axis { display: flex; justify-content: space-between; margin-left: 84px; }
+
+/* Your plays on a map. */
+.yp-bests { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 30px; }
+.yp-bests li { position: relative; display: flex; align-items: center; gap: 8px; }
+.yp-bests li + li::before { content: "→"; position: absolute; left: -22px; font-family: system-ui, sans-serif; color: var(--text-dark); }
+.yp-bests b { font-weight: 500; color: var(--text-strong); }
+.yp-bests span:last-child { font-size: var(--font-size-small); color: var(--text-dark); }
+.yp-list { list-style: none; margin: 0; padding: 0; border-top: var(--border-width) solid var(--border); }
+.yp-list li {
+  display: grid; grid-template-columns: 48px 110px 90px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 8px 4px; border-bottom: var(--border-width) solid var(--border-soft);
+}
+.yp-list b { font-weight: 500; color: var(--text-focus); }
+.yp-list li[data-failed] b { font-weight: 400; color: var(--text); }
+.yp-fail { font-size: 13px; color: var(--text-dark); }
+.yp-note { font-size: 13.5px; }
+@media (max-width: 640px) {
+  .yp-list li { grid-template-columns: 40px minmax(0, 1fr) auto auto; }
+  .yp-note { display: none; }
+}

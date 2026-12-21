@@ -1,7 +1,8 @@
 import { and, asc, eq, inArray, isNull, lt, ne, notInArray, or, sql as raw } from "drizzle-orm";
 import { db, sql } from "@/lib/db";
 import {
-  beatmaps, entries, levelChanges, scores, siteConfig, syncRuns, userLevels, userTierProgress, users,
+  beatmaps, deletedScores, entries, levelChanges, levelHistory, playHistory, scores, siteConfig, syncRuns,
+  userLevels, userTierProgress, users,
 } from "@/lib/schema";
 import { MAIN_LEVEL, categoryLevels, levelRules, mainLevel, playExp, totalExp } from "@/lib/levels";
 import { levelsMoved, snapshotOf } from "@/lib/progress";
@@ -11,7 +12,7 @@ import {
 } from "@/lib/osu/client";
 import { compareResults, gradeFor, gradeRank, GRADE_RULES } from "@/lib/grading";
 import { modsText, normalizeMod } from "@/lib/mods";
-import { announceRecords, announceScores, type RecordTaken } from "@/lib/discord";
+import { announceDaily, announceRecords, announceScores, type RecordTaken } from "@/lib/discord";
 import { getEntryLeader, getTopRanked, isDeletedScore, onLadder } from "@/lib/queries";
 import { planPass, type SyncReason } from "@/lib/osu/plan";
 import { backfillProblem, type ScoreRef } from "@/lib/osu/backfill";
@@ -76,6 +77,43 @@ async function entryIndex(): Promise<Map<string, EntryRow>> {
     map.set(r.osuBeatmapId + "|" + normalizeMod(r.mod), r as EntryRow);
   }
   return map;
+}
+
+/** Adds plays to the history, leaving out refused ones and any an admin deleted. */
+async function recordPlays(
+  userId: number,
+  plays: Array<{ entryId: number; play: PlayFacts }>,
+): Promise<void> {
+  const rows = plays.flatMap(({ entryId, play }) => {
+    if (play.osuScoreId == null || !play.playedAt || play.refused) return [];
+    const grade = play.passed ? gradeFor(play, GRADE_RULES) : null;
+    return [{
+      osuScoreId: play.osuScoreId,
+      userId,
+      entryId,
+      passed: play.passed,
+      completion: play.completion,
+      missCount: play.missCount,
+      accuracy: play.accuracy,
+      maxCombo: play.maxCombo,
+      isFc: play.isFc,
+      isPerfect: play.isPerfect,
+      mods: play.mods,
+      grade,
+      gradeRank: grade ? gradeRank(grade, GRADE_RULES) : null,
+      playedAt: play.playedAt,
+    }];
+  });
+  if (!rows.length) return;
+  const deleted = new Set(
+    (await db
+      .select({ id: deletedScores.osuScoreId })
+      .from(deletedScores)
+      .where(inArray(deletedScores.osuScoreId, rows.map((r) => r.osuScoreId))))
+      .map((r) => r.id),
+  );
+  const kept = rows.filter((r) => !deleted.has(r.osuScoreId));
+  if (kept.length) await db.insert(playHistory).values(kept).onConflictDoNothing();
 }
 
 /**
@@ -288,6 +326,18 @@ export async function refreshProgress(userId: number, cause?: ChangeCause): Prom
         updatedAt: raw`excluded.updated_at`,
       },
     });
+  const day = dayKey(now);
+  await db
+    .insert(levelHistory)
+    .values(rows.map(({ updatedAt: _, ...r }) => ({ ...r, day })))
+    .onConflictDoUpdate({
+      target: [levelHistory.userId, levelHistory.scope, levelHistory.day],
+      set: {
+        exp: raw`excluded.exp`,
+        tierOrder: raw`excluded.tier_order`,
+        progress: raw`excluded.progress`,
+      },
+    });
   // A category the grading team has since dropped leaves a row behind.
   await db
     .delete(userLevels)
@@ -321,6 +371,34 @@ export async function refreshEntryPlayers(entryId: number, cause?: ChangeCause):
   return players.length;
 }
 
+/** Moves history plays under other mods than their entry's to the entry that has them, or deletes them. */
+async function clearOffModPlays(entryId?: number): Promise<void> {
+  const rows = await db
+    .selectDistinct({
+      entryId: playHistory.entryId,
+      mods: playHistory.mods,
+      beatmapId: entries.beatmapId,
+      entryMod: entries.mod,
+    })
+    .from(playHistory)
+    .innerJoin(entries, eq(playHistory.entryId, entries.id))
+    .where(and(
+      ne(playHistory.mods, entries.mod),
+      entryId == null ? undefined : eq(playHistory.entryId, entryId),
+    ));
+  for (const r of rows) {
+    const mods = normalizeMod(r.mods);
+    if (mods === normalizeMod(r.entryMod)) continue;
+    const [home] = await db
+      .select({ id: entries.id })
+      .from(entries)
+      .where(and(eq(entries.beatmapId, r.beatmapId), eq(entries.mod, mods)));
+    const those = and(eq(playHistory.entryId, r.entryId), eq(playHistory.mods, r.mods));
+    if (home) await db.update(playHistory).set({ entryId: home.id }).where(those);
+    else await db.delete(playHistory).where(those);
+  }
+}
+
 /** A score taken off an entry under other mods, and the entry it moved to, if any. */
 export type ClearedScore = {
   userId: number;
@@ -334,9 +412,11 @@ export type ClearedScore = {
  * entry. It moves to the same map's entry under its own mods, the player
  * keeping their better result there, or is deleted when there is none.
  * Only the given entry's scores, or every entry's when none is given. The
- * players in the result still need their levels recomputed.
+ * play history moves the same way. The players in the result still need
+ * their levels recomputed.
  */
 export async function clearOffModScores(entryId?: number): Promise<ClearedScore[]> {
+  await clearOffModPlays(entryId);
   const rows = await db
     .select({
       id: scores.id,
@@ -448,6 +528,7 @@ export async function syncUser(
     let latest: Date | null = null;
     const paid: PaidPlay[] = [];
     const gains: Gain[] = [];
+    const seen: Array<{ entryId: number; play: PlayFacts }> = [];
 
     // Oldest first, so the day's caps fill in the order the plays were made.
     const byTime = [...plays].sort(
@@ -457,6 +538,7 @@ export async function syncUser(
       // Fails count too: they tell the next pass whether a new play arrived.
       if (play.playedAt && (!latest || play.playedAt > latest)) latest = play.playedAt;
       const entry = index.get(play.osuBeatmapId + "|" + play.mods);
+      if (entry) seen.push({ entryId: entry.id, play });
       if (entry && play.osuScoreId != null && play.playedAt && !play.refused) {
         paid.push({
           osuScoreId: play.osuScoreId,
@@ -480,6 +562,12 @@ export async function syncUser(
       if (play.isFc && !kept.hadFc) gains.push({ key: "fc:" + entry.id, amount: POINTS.fc, entryId: entry.id });
     }
     result.latestPlayAt = latest;
+
+    try {
+      await recordPlays(userId, seen);
+    } catch (e) {
+      console.warn("Plays not recorded for user " + userId + ": " + (e instanceof Error ? e.message : e));
+    }
 
     if (result.scoresImported > 0) {
       const before = await mainTierOf(userId);
@@ -583,6 +671,7 @@ export async function backfillScore(
     };
   }
 
+  await recordPlays(userId, [{ entryId: entry.id, play }]);
   const had = await db.query.scores.findFirst({
     where: and(eq(scores.userId, userId), eq(scores.entryId, entry.id)),
     columns: { id: true },
@@ -735,5 +824,6 @@ async function runPass(maxSyncs: number): Promise<PassResult> {
     }
   }
 
+  await announceDaily();
   return { skipped: false, checked: candidates.length, results };
 }

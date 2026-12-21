@@ -2,7 +2,7 @@ import { after, NextResponse } from "next/server";
 import { cooldownLeft, syncUser } from "@/lib/osu/sync";
 import { describeScores } from "@/lib/queries";
 import {
-  editReply, findPlayer, md, profileReply, recentReply, scoresMessage, unknownPlayer,
+  dailyReply, editReply, findPlayer, md, profileReply, recentReply, recommendReply, scoresMessage, unknownPlayer,
   verifyInteraction, type Message,
 } from "@/lib/discord";
 
@@ -97,6 +97,12 @@ export async function POST(req: Request) {
 
   if (interaction.data?.name === "profile") {
     return deferred(interaction.token, () => profileReply(player));
+  }
+
+  if (interaction.data?.name === "daily") return deferred(interaction.token, dailyReply);
+
+  if (interaction.data?.name === "recommend") {
+    return deferred(interaction.token, () => recommendReply(player));
   }
 
   return reply("Unknown command.");

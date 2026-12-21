@@ -209,6 +209,8 @@ export const dailyMaps = pgTable(
     entryId: integer("entry_id").notNull().references(() => entries.id, { onDelete: "cascade" }),
     /** The admin who set the day, null when the daily pick chose it. */
     byId: integer("by_id").references(() => users.id, { onDelete: "set null" }),
+    /** When the day's result went to Discord. */
+    announcedAt: timestamp("announced_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("daily_maps_entry_idx").on(t.entryId)],
@@ -329,6 +331,36 @@ export const scores = pgTable(
   ],
 );
 
+/**
+ * Every play the sync read on a listed entry, fails included, one row per
+ * osu! score. scores holds only the best of them.
+ */
+export const playHistory = pgTable(
+  "play_history",
+  {
+    osuScoreId: bigint("osu_score_id", { mode: "number" }).primaryKey(),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    entryId: integer("entry_id").notNull().references(() => entries.id, { onDelete: "cascade" }),
+    passed: boolean("passed").notNull(),
+    /** How much of the map the play got through, in percent, when osu! says. */
+    completion: doublePrecision("completion"),
+    missCount: integer("miss_count").notNull(),
+    accuracy: doublePrecision("accuracy"),
+    maxCombo: integer("max_combo"),
+    isFc: boolean("is_fc").notNull().default(false),
+    isPerfect: boolean("is_perfect").notNull().default(false),
+    mods: varchar("mods", { length: 32 }).notNull(),
+    /** Null for a fail. */
+    grade: varchar("grade", { length: 8 }),
+    gradeRank: integer("grade_rank"),
+    playedAt: timestamp("played_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index("play_history_user_entry_idx").on(t.userId, t.entryId, t.playedAt),
+    index("play_history_entry_played_idx").on(t.entryId, t.playedAt),
+  ],
+);
+
 /** osu! scores an admin deleted, so neither the sync nor a link brings one back. */
 export const deletedScores = pgTable("deleted_scores", {
   osuScoreId: bigint("osu_score_id", { mode: "number" }).primaryKey(),
@@ -370,6 +402,21 @@ export const userLevels = pgTable(
        Descending, since every reader wants the top. */
     index("user_levels_rank_idx").on(t.scope, t.exp.desc()),
   ],
+);
+
+/** Each level as it stood at the end of a UTC day, kept for days it was recomputed. */
+export const levelHistory = pgTable(
+  "level_history",
+  {
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    /** A category label, or "main" for the combined level. */
+    scope: varchar("scope", { length: 48 }).notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+    exp: integer("exp").notNull(),
+    tierOrder: integer("tier_order"),
+    progress: integer("progress"),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.scope, t.day] })],
 );
 
 /**

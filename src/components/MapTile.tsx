@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import type { BankRow } from "@/lib/queries";
 import { tierByOrder } from "@/lib/tiers";
@@ -11,6 +12,7 @@ export function MapTile({
   grade,
   misses,
   muted,
+  note,
 }: {
   map: BankRow;
   /** The viewer's grade on it. */
@@ -18,6 +20,8 @@ export function MapTile({
   misses?: number;
   /** Dims the cover, for maps not played yet. */
   muted?: boolean;
+  /** A line or two under the numbers. */
+  note?: ReactNode;
 }) {
   const tier = tierByOrder(m.tierOrder);
   return (
@@ -43,6 +47,7 @@ export function MapTile({
           <span>{m.drain}</span>
           {m.mod !== "NM" ? <ModIcons mod={m.mod} /> : null}
         </span>
+        {note}
       </span>
     </Link>
   );

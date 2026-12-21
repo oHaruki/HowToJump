@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { auth } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import {
-  getBankPage, getFacets, getPackVotes, getRecommendations, getTierCounts, type BankPage,
+  getBankPage, getFacets, getGains, getPackVotes, getRecommendations, getTierCounts, type BankPage,
 } from "@/lib/queries";
 import { bankFiltersFrom, bankPageFrom, bankQueryFrom, type Search } from "@/lib/bank-params";
 import { TIERS } from "@/lib/tiers";
@@ -121,5 +121,6 @@ async function Maps({
 async function Picks() {
   const session = await auth();
   if (!session?.userId) return null;
-  return <ForYou initial={await getRecommendations(session.userId)} className="maps-for-you" />;
+  const [recs, gains] = await Promise.all([getRecommendations(session.userId), getGains(session.userId)]);
+  return <ForYou initial={recs} gains={gains} className="maps-for-you" />;
 }

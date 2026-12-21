@@ -1,5 +1,10 @@
 /* ------------------------------------------------------------ leaderboard */
 
+.lb-filters { display: flex; flex-wrap: wrap; gap: 10px; }
+.lb-filters[data-pending] { opacity: 0.7; }
+.lb-filters input { flex: 1 1 220px; max-width: 340px; font-size: 16px; }
+.lb-filters select { flex: 0 1 220px; width: auto; min-width: 0; font-size: 16px; }
+
 /* Each row its own rounded bar, with the player's pack colour on its edge. */
 .table-wrap.lb-wrap { background: none; border: 0; box-shadow: none; border-radius: 0; overflow-x: auto; }
 table.board.lb { border-collapse: separate; border-spacing: 0 6px; margin-top: -6px; }

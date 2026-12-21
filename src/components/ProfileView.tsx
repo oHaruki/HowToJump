@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { userLevels, userTierProgress, users } from "@/lib/schema";
 import {
-  RANKING_PAGE_SIZE, getChangesSinceSeen, getProfilePlays, getRankOf, getTierCounts,
+  RANKING_PAGE_SIZE, getChangesSinceSeen, getLevelHistory, getProfilePlays, getRankOf, getTierCounts,
 } from "@/lib/queries";
 import { GRADE_RULES } from "@/lib/grading";
 import { BEST_PLAYS, MAIN_BEST, MAIN_LEVEL, levelValue } from "@/lib/levels";
@@ -12,6 +12,9 @@ import { PROFILE_SCOPES, playsIn, profileLists, readSnapshot, snapshotOf } from 
 import { CATEGORIES, TIERS, shortCategory, tierByOrder, tierFill } from "@/lib/tiers";
 import { Flag, GradeLetter, packHref } from "@/components/ui";
 import { LevelBar, SkillRadar } from "@/components/LevelView";
+import { LevelChart } from "@/components/LevelChart";
+import { everyDay } from "@/lib/history";
+import { dayKey } from "@/lib/daily";
 import { LevelUp, type EarnedPlay } from "@/components/LevelUp";
 import { Medal } from "@/components/Medal";
 import { RankIcon } from "@/components/RankIcon";
@@ -68,7 +71,7 @@ export async function ProfileView({
 }) {
   const renderedAt = new Date();
   // One round trip: nothing in the batch needs the player's own row.
-  const [[me], packRows, plays, levelRows, standing, packSizes, readjusted] = await Promise.all([
+  const [[me], packRows, plays, levelRows, standing, packSizes, readjusted, levelDays] = await Promise.all([
     db.select().from(users).where(eq(users.id, userId)),
     db.select().from(userTierProgress).where(eq(userTierProgress.userId, userId)),
     getProfilePlays(userId),
@@ -76,6 +79,7 @@ export async function ProfileView({
     getRankOf(userId, MAIN_LEVEL),
     getTierCounts(),
     owner ? getChangesSinceSeen(userId) : [],
+    getLevelHistory(userId),
   ]);
 
   // Where the player is, and, for the owner, where they were when they last looked.
@@ -110,6 +114,7 @@ export async function ProfileView({
   const packMedals = (order: number) => medals.filter((m) => m.group === "pack" && m.tierOrder === order);
   const newMedals = previous && seenAt ? reachedSince(medals, seenAt) : [];
 
+  const overTime = everyDay(levelDays, dayKey(renderedAt));
   const freshCount = views.filter((v) => v.fresh).length;
   const clears = packRows.reduce((n, p) => n + p.entriesCleared, 0);
   const packsTouched = packRows.filter((p) => p.entriesCleared > 0).length;
@@ -325,6 +330,15 @@ export async function ProfileView({
           </div>
         </div>
       </section>
+
+      {overTime.length > 1 ? (
+        <section className="stack-lg">
+          <div className="section-head">
+            <h2>Level over time</h2>
+          </div>
+          <LevelChart days={overTime} />
+        </section>
+      ) : null}
 
       <section className="stack">
         <PlayTabs

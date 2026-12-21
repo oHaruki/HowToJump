@@ -2,8 +2,8 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import {
-  getBankStats, getDailyMap, getRankings, getRecentEntries, getRecommendations, getTierCounts, type BankRow,
-  type DailyMap,
+  getBankStats, getDailyBoard, getDailyMap, getGains, getRankings, getRecentEntries, getRecommendations, getTierCounts, type BankRow,
+  type DailyMap, type DailyScore,
 } from "@/lib/queries";
 import { ModIcons, mapHref, packHref } from "@/components/ui";
 import { RankIcon } from "@/components/RankIcon";
@@ -66,7 +66,11 @@ export default async function OverviewPage() {
     getRankings("main"),
     getDailyMap(),
   ]);
-  const recs = session?.userId ? await getRecommendations(session.userId) : null;
+  const [recs, gains, dailyTop] = await Promise.all([
+    session?.userId ? getRecommendations(session.userId) : null,
+    session?.userId ? getGains(session.userId) : [],
+    daily ? getDailyBoard(daily.day, daily.map.entryId, 3) : [],
+  ]);
   const [big, ...small] = latest;
   const top = board.rows.slice(0, BOARD);
   // Second, first, third: the leader stands in the middle.
@@ -109,7 +113,7 @@ export default async function OverviewPage() {
             </Link>
           </div>
         </div>
-        {daily ? <DailyCard daily={daily} /> : null}
+        {daily ? <DailyCard daily={daily} top={dailyTop} /> : null}
       </section>
 
       <section className="home-band home-ladder-band" aria-label="The ladder">
@@ -134,7 +138,7 @@ export default async function OverviewPage() {
         </div>
       </section>
 
-      {recs ? <ForYou initial={recs} className="home-band home-for-you" /> : null}
+      {recs ? <ForYou initial={recs} gains={gains} className="home-band home-for-you" /> : null}
 
       {big ? (
         <section className="home-band home-fresh-band">
@@ -270,7 +274,7 @@ export default async function OverviewPage() {
 }
 
 /** The map of the day, over the foot of the art. */
-function DailyCard({ daily }: { daily: DailyMap }) {
+function DailyCard({ daily, top }: { daily: DailyMap; top: DailyScore[] }) {
   const m = daily.map;
   const tier = tierByOrder(m.tierOrder);
   const href = mapHref(m.osuBeatmapId, m.mod);
@@ -310,12 +314,23 @@ function DailyCard({ daily }: { daily: DailyMap }) {
           </div>
         ))}
       </dl>
+      {top.length ? (
+        <ol className="home-daily-top">
+          {top.map((s) => (
+            <li key={s.userId}>
+              <i>{s.rank}</i>
+              <Link href={"/u/" + s.osuUserId}>{s.username}</Link>
+              <span>{s.missCount === 1 ? "1 miss" : s.missCount + " misses"}</span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
       <div className="home-daily-foot">
         <a className="home-daily-play" href={"osu://b/" + m.osuBeatmapId}>
           Play in osu!
         </a>
-        <Link className="home-daily-page" href={href}>
-          Scores <span aria-hidden="true">→</span>
+        <Link className="home-daily-page" href="/daily">
+          Leaderboard <span aria-hidden="true">→</span>
         </Link>
         {daily.players ? (
           <span className="home-daily-meta">

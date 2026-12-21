@@ -34,6 +34,17 @@ const commands = [
     type: 1,
     options: [player],
   },
+  {
+    name: "daily",
+    description: "The map of the day and today's leaderboard on it",
+    type: 1,
+  },
+  {
+    name: "recommend",
+    description: "Maps that would raise a player's level the most",
+    type: 1,
+    options: [player],
+  },
 ];
 
 async function main() {

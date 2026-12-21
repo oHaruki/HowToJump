@@ -5,8 +5,8 @@ import { and, eq, inArray, or, sql as rawSql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import {
-  auditLog, beatmaps, dailyMaps, deletedScores, entries, entryVotes, packs, roles, scores, siteConfig,
-  spotlights, stayVotes, suggestionBatches, suggestions, users, type Suggestion,
+  auditLog, beatmaps, dailyMaps, deletedScores, entries, entryVotes, packs, playHistory, roles, scores,
+  siteConfig, spotlights, stayVotes, suggestionBatches, suggestions, users, type Suggestion,
 } from "@/lib/schema";
 import { auth, requireAdmin, requirePermission, requireTeamMember } from "@/lib/auth";
 import {
@@ -31,8 +31,8 @@ import {
 } from "@/lib/import/parse";
 import {
   ROLE_ORDER_KEY, describeScores, entryName, findDailyEntries, getExistingEntryKeys, getPackVotes,
-  getRecommendations, getRole, getRoles, getStayVotes, gradeText, onLadder, type BankRow,
-  type Recommendations,
+  getGains, getRecommendations, getRole, getRoles, getStayVotes, gradeText, onLadder, type BankRow,
+  type GainPick, type Recommendations,
 } from "@/lib/queries";
 import { dayKey } from "@/lib/daily";
 import { NO_STAY, NO_VOTES, voteFor, type StayTally, type VoteTally } from "@/lib/votes";
@@ -941,6 +941,7 @@ export async function deleteScore(scoreId: number) {
         .insert(deletedScores)
         .values({ osuScoreId: row.osuScoreId, deletedById: staff.id })
         .onConflictDoNothing();
+      await tx.delete(playHistory).where(eq(playHistory.osuScoreId, row.osuScoreId));
     }
     return row;
   });
@@ -1306,6 +1307,13 @@ export async function addScoreByLink(link: string): Promise<BackfillSummary> {
     added: line ? entryName(line) + " · " + gradeText(line) : "the score",
     improved: result.improved,
   };
+}
+
+/** Another set of the maps that would raise the signed in player's level. */
+export async function shuffleGains(turn: number): Promise<GainPick[] | null> {
+  const session = await auth();
+  if (!session?.userId) return null;
+  return getGains(session.userId, Number.isSafeInteger(turn) && turn >= 0 ? turn : 0);
 }
 
 /** Another set of map picks for the signed in player. */

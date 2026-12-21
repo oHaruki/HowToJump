@@ -5,11 +5,12 @@ import {
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/lib/db";
 import {
-  beatmaps, dailyMaps, deletedScores, entries, entryVotes, levelChanges, packs, roles, scores,
-  siteConfig, spotlights, stayVotes, suggestions, userLevels, users,
+  beatmaps, dailyMaps, deletedScores, entries, entryVotes, levelChanges, levelHistory, packs,
+  playHistory, roles, scores, siteConfig, spotlights, stayVotes, suggestions, userLevels, users,
 } from "@/lib/schema";
 import { DAILY_GAP, addDays, dayKey, pickDaily, type DailyCandidate } from "@/lib/daily";
 import { pickMaps, targetStars, type Target } from "@/lib/recommend";
+import { findGains, pickGains, type Gain } from "@/lib/gains";
 import { secondsToDrain } from "@/lib/import/parse";
 import {
   BUILT_IN_ROLES, PLAYER, customRoleId, customRoleKey, isPermission, orderRoles, type RoleView,
@@ -410,7 +411,7 @@ export type DailyMap = {
   map: BankRow;
   /** The admin who set the day, null for the daily pick. */
   byName: string | null;
-  /** Players with a play on it dated that day. */
+  /** Players who passed it that day. */
   players: number;
 };
 
@@ -476,18 +477,106 @@ export async function getDailyMap(day = dayKey()): Promise<DailyMap | null> {
   const [[map], [count]] = await Promise.all([
     getEntriesByIds([entryId]),
     db
-      .select({ n: raw<number>`count(distinct ${scores.userId})::int` })
-      .from(scores)
-      .where(
-        and(
-          eq(scores.entryId, entryId),
-          eq(scores.isHidden, false),
-          gte(scores.playedAt, new Date(day + "T00:00:00Z")),
-          lt(scores.playedAt, new Date(addDays(day, 1) + "T00:00:00Z")),
-        ),
-      ),
+      .select({ n: raw<number>`count(distinct ${playHistory.userId})::int` })
+      .from(playHistory)
+      .innerJoin(users, eq(playHistory.userId, users.id))
+      .where(and(eq(playHistory.entryId, entryId), onDay(day))),
   ]);
   return map ? { day, map, byName, players: count?.n ?? 0 } : null;
+}
+
+/** Passes made on a UTC day by players not banned. Needs users joined. */
+const onDay = (day: string) =>
+  and(
+    eq(playHistory.passed, true),
+    isNull(users.bannedAt),
+    gte(playHistory.playedAt, new Date(day + "T00:00:00Z")),
+    lt(playHistory.playedAt, new Date(addDays(day, 1) + "T00:00:00Z")),
+  );
+
+/** The order of a map's leaderboard, over the play history. */
+const historyOrder = raw`${playHistory.gradeRank}, ${playHistory.missCount}, ${playHistory.accuracy} desc nulls last, ${playHistory.playedAt}, ${playHistory.osuScoreId}`;
+
+export type DailyScore = {
+  rank: number;
+  userId: number;
+  osuUserId: number;
+  username: string;
+  avatarUrl: string | null;
+  countryCode: string | null;
+  look: unknown;
+  grade: string;
+  missCount: number;
+  accuracy: number | null;
+  playedAt: Date;
+};
+
+/** A day's leaderboard on its map: each player's best pass made that day. */
+export async function getDailyBoard(day: string, entryId: number, limit = 100): Promise<DailyScore[]> {
+  const best = db
+    .selectDistinctOn([playHistory.userId], {
+      userId: raw<number>`${playHistory.userId}`.as("player"),
+      osuUserId: users.osuUserId,
+      username: users.username,
+      avatarUrl: users.avatarUrl,
+      countryCode: users.countryCode,
+      look: users.look,
+      grade: playHistory.grade,
+      gradeRank: playHistory.gradeRank,
+      missCount: playHistory.missCount,
+      accuracy: playHistory.accuracy,
+      playedAt: playHistory.playedAt,
+      scoreId: playHistory.osuScoreId,
+    })
+    .from(playHistory)
+    .innerJoin(users, eq(playHistory.userId, users.id))
+    .where(and(eq(playHistory.entryId, entryId), onDay(day)))
+    .orderBy(playHistory.userId, historyOrder)
+    .as("best");
+  const rows = await db
+    .select()
+    .from(best)
+    .orderBy(asc(best.gradeRank), asc(best.missCount), raw`${best.accuracy} desc nulls last`, asc(best.playedAt), asc(best.scoreId))
+    .limit(limit);
+  return rows.map(({ scoreId: _s, gradeRank: _g, ...r }, i) => ({ ...r, grade: r.grade ?? "Pass", rank: i + 1 }));
+}
+
+/** A past day's stored map, or null when that day has none. */
+export async function getPastDaily(day: string): Promise<{ day: string; map: BankRow } | null> {
+  const [row] = await dailyRows(day, addDays(day, 1));
+  const [map] = row ? await getEntriesByIds([row.entryId]) : [];
+  return map ? { day, map } : null;
+}
+
+export type DailyResult = { day: string; map: BankRow; winner: DailyScore | null; players: number };
+
+/** The `count` stored days before `before`, newest first, each with its winner. */
+export async function getDailyResults(before: string, count: number): Promise<DailyResult[]> {
+  const days = await db
+    .select({ day: dailyMaps.day, entryId: dailyMaps.entryId })
+    .from(dailyMaps)
+    .where(lt(dailyMaps.day, before))
+    .orderBy(desc(dailyMaps.day))
+    .limit(count);
+  const [maps, boards] = await Promise.all([
+    getEntriesByIds([...new Set(days.map((d) => d.entryId))]),
+    Promise.all(days.map((d) => getDailyBoard(d.day, d.entryId, 1000))),
+  ]);
+  const byId = new Map(maps.map((m) => [m.entryId, m]));
+  return days.flatMap((d, i) => {
+    const map = byId.get(d.entryId);
+    return map ? [{ day: d.day, map, winner: boards[i][0] ?? null, players: boards[i].length }] : [];
+  });
+}
+
+/** Marks a day's result as announced. False when it already was, or the day has no map. */
+export async function claimDailyAnnouncement(day: string): Promise<boolean> {
+  const rows = await db
+    .update(dailyMaps)
+    .set({ announcedAt: new Date() })
+    .where(and(eq(dailyMaps.day, day), isNull(dailyMaps.announcedAt)))
+    .returning({ day: dailyMaps.day });
+  return rows.length > 0;
 }
 
 /**
@@ -592,6 +681,32 @@ export async function getRecommendations(userId: number, seed = 0, count = 6): P
     if (maps.length >= count) break;
   }
   return { target, maps };
+}
+
+/** A map that would raise the player's level, with the result to go for. */
+export type GainPick = { map: BankRow; gain: Gain };
+
+/** The ladder maps that would raise a player's level most. `turn` steps through further sets. */
+export async function getGains(userId: number, turn = 0, count = 6): Promise<GainPick[]> {
+  const [plays, maps] = await Promise.all([
+    getProfilePlays(userId),
+    db
+      .select({
+        entryId: entries.id,
+        tierOrder: entries.tierOrder,
+        categories: entries.categories,
+        noteCount: beatmaps.noteCount,
+      })
+      .from(entries)
+      .innerJoin(beatmaps, eq(entries.beatmapId, beatmaps.id))
+      .where(and(eq(entries.isActive, true), onLadder)),
+  ]);
+  const picks = pickGains(findGains(plays, maps), count, turn);
+  const rows = new Map((await getEntriesByIds(picks.map((g) => g.entryId))).map((m) => [m.entryId, m]));
+  return picks.flatMap((gain) => {
+    const map = rows.get(gain.entryId);
+    return map ? [{ map, gain }] : [];
+  });
 }
 
 /** Some entries by their IDs, in the bank's own order. */
@@ -751,6 +866,52 @@ export async function getProfilePlays(userId: number) {
 }
 
 export type ProfilePlay = Awaited<ReturnType<typeof getProfilePlays>>[number];
+
+/** A player's plays on a map, newest first, and how many there are of each kind. */
+export async function getPlaysOn(entryId: number, userId: number, limit = 100) {
+  const mine = and(eq(playHistory.entryId, entryId), eq(playHistory.userId, userId));
+  const [rows, [count]] = await Promise.all([
+    db
+      .select({
+        osuScoreId: playHistory.osuScoreId,
+        passed: playHistory.passed,
+        completion: playHistory.completion,
+        missCount: playHistory.missCount,
+        accuracy: playHistory.accuracy,
+        grade: playHistory.grade,
+        gradeRank: playHistory.gradeRank,
+        playedAt: playHistory.playedAt,
+      })
+      .from(playHistory)
+      .where(mine)
+      .orderBy(desc(playHistory.playedAt), desc(playHistory.osuScoreId))
+      .limit(limit),
+    db
+      .select({
+        plays: raw<number>`count(*)::int`,
+        passes: raw<number>`(count(*) filter (where ${playHistory.passed}))::int`,
+      })
+      .from(playHistory)
+      .where(mine),
+  ]);
+  return { rows, plays: count?.plays ?? 0, passes: count?.passes ?? 0 };
+}
+
+export type HistoryPlay = Awaited<ReturnType<typeof getPlaysOn>>["rows"][number];
+
+/** A player's main level at the end of each stored day, oldest first. */
+export async function getLevelHistory(userId: number) {
+  return db
+    .select({
+      day: levelHistory.day,
+      exp: levelHistory.exp,
+      tierOrder: levelHistory.tierOrder,
+      progress: levelHistory.progress,
+    })
+    .from(levelHistory)
+    .where(and(eq(levelHistory.userId, userId), eq(levelHistory.scope, MAIN_LEVEL)))
+    .orderBy(asc(levelHistory.day));
+}
 
 /* ---------------------------------------------------------- level changes */
 
@@ -1265,38 +1426,68 @@ export type RankingRow = {
   progress: number | null;
 };
 
-/** Everyone with EXP in a scope, banned players left out. */
-const inRanking = (scope: string) =>
-  and(eq(userLevels.scope, scope), raw`${userLevels.exp} > 0`, isNull(users.bannedAt));
+/** Everyone with EXP in a scope, or in one country, banned players left out. */
+const inRanking = (scope: string, country?: string | null) =>
+  and(
+    eq(userLevels.scope, scope),
+    raw`${userLevels.exp} > 0`,
+    isNull(users.bannedAt),
+    country ? eq(users.countryCode, country) : undefined,
+  );
+
+/** The countries on the main leaderboard, most players first. */
+export async function getRankedCountries(): Promise<Array<{ code: string; n: number }>> {
+  const n = raw<number>`count(*)::int`;
+  const rows = await db
+    .select({ code: users.countryCode, n })
+    .from(userLevels)
+    .innerJoin(users, eq(users.id, userLevels.userId))
+    .where(inRanking(MAIN_LEVEL))
+    .groupBy(users.countryCode)
+    .orderBy(desc(n), asc(users.countryCode));
+  return rows.flatMap((r) => (r.code ? [{ code: r.code, n: r.n }] : []));
+}
+
+/** Text as an ilike pattern that finds it anywhere, wildcards taken literally. */
+const contains = (text: string) => "%" + text.replace(/[\\%_]/g, "\\$&") + "%";
+
+export type RankingFilter = { country?: string | null; q?: string };
 
 /**
  * One page of the EXP leaderboard for a scope: "main" or a category label.
- * Most EXP first, then the older account.
+ * Most EXP first, then the older account. With a country, places count
+ * within it; a name search keeps each player's place.
  */
-export async function getRankings(scope: string, page = 1) {
-  const [counted] = await db
-    .select({ n: raw<number>`count(*)::int` })
+export async function getRankings(scope: string, page = 1, { country, q }: RankingFilter = {}) {
+  const placed = db
+    .select({
+      ...rankedPlayer,
+      rank: raw<number>`(row_number() over (order by ${userLevels.exp} desc, ${users.id}))::int`.as("rank"),
+    })
     .from(userLevels)
     .innerJoin(users, eq(users.id, userLevels.userId))
-    .where(inRanking(scope));
+    .where(inRanking(scope, country))
+    .as("placed");
+  const match = q ? ilike(placed.username, contains(q)) : undefined;
+
+  const [counted] = await db.select({ n: raw<number>`count(*)::int` }).from(placed).where(match);
   const total = counted?.n ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / RANKING_PAGE_SIZE));
   const current = Math.min(Math.max(1, Math.trunc(page) || 1), pageCount);
   const offset = (current - 1) * RANKING_PAGE_SIZE;
 
-  const rows = total
+  const rows: RankingRow[] = total
     ? await db
-        .select(rankedPlayer)
-        .from(userLevels)
-        .innerJoin(users, eq(users.id, userLevels.userId))
-        .where(inRanking(scope))
-        .orderBy(desc(userLevels.exp), asc(users.id))
+        .select()
+        .from(placed)
+        .where(match)
+        .orderBy(asc(placed.rank))
         .limit(RANKING_PAGE_SIZE)
         .offset(offset)
     : [];
 
   return {
-    rows: rows.map((r, i): RankingRow => ({ ...r, rank: offset + i + 1 })),
+    rows,
     total,
     page: current,
     pageCount,
@@ -1304,8 +1495,8 @@ export async function getRankings(scope: string, page = 1) {
   };
 }
 
-/** A player's place in a scope's leaderboard, or null while they have no EXP there. */
-export async function getRankOf(userId: number, scope: string): Promise<RankingRow | null> {
+/** A player's place in a scope's leaderboard, or null while they have no EXP there or are from another country. */
+export async function getRankOf(userId: number, scope: string, country?: string | null): Promise<RankingRow | null> {
   const ranked = db
     .select({
       ...rankedPlayer,
@@ -1313,7 +1504,7 @@ export async function getRankOf(userId: number, scope: string): Promise<RankingR
     })
     .from(userLevels)
     .innerJoin(users, eq(users.id, userLevels.userId))
-    .where(inRanking(scope))
+    .where(inRanking(scope, country))
     .as("ranked");
   const [row] = await db.select().from(ranked).where(eq(ranked.userId, userId));
   return (row as RankingRow | undefined) ?? null;
@@ -1404,8 +1595,9 @@ export type TopPlay = {
 };
 
 /** Visible plays on listed ladder maps by players not banned. Needs users joined. */
-const onTopPlays = (category?: string[]) =>
+const onTopPlays = (category?: string[], country?: string | null) =>
   and(
+    country ? eq(users.countryCode, country) : undefined,
     eq(scores.isHidden, false),
     eq(entries.isActive, true),
     onLadder,
@@ -1464,12 +1656,17 @@ async function countTopPlays(where: SQL | undefined): Promise<number> {
 /**
  * One page of the top plays board, most EXP first under worthOrder, read
  * from the EXP refreshProgress stores on each score. With a category, only
- * plays on its maps. `userId` also returns that player's best play and its
+ * plays on its maps, and with a country, only by its players. `userId` also returns that player's best play and its
  * place.
  */
-export async function getTopPlays(category: string | null, page = 1, userId: number | null = null) {
+export async function getTopPlays(
+  category: string | null,
+  page = 1,
+  userId: number | null = null,
+  country: string | null = null,
+) {
   const where = and(
-    onTopPlays(category ? await categorySpellings(category) : undefined),
+    onTopPlays(category ? await categorySpellings(category) : undefined, country),
     raw`${scores.exp} > 0`,
   );
 

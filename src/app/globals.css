@@ -532,6 +532,11 @@ main { padding-block: 40px 72px; min-height: calc(100vh - var(--header-h) - 80px
 .home-daily-stats > div:first-child { padding-left: 0; border-left: 0; }
 .home-daily-stats dt { font-size: 11px; color: #80848c; }
 .home-daily-stats dd { margin: 2px 0 0; font-family: var(--font-mono); font-size: 14.5px; color: #f2f3f5; }
+.home-daily-top { list-style: none; margin: 12px 18px 0; padding: 0; font-size: 13.5px; }
+.home-daily-top li { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; }
+.home-daily-top i { width: 14px; font-style: normal; font-family: var(--font-mono); font-size: 12.5px; color: #80848c; }
+.home-daily-top a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.home-daily-top span { font-family: var(--font-mono); font-size: 12.5px; }
 .home-daily-foot { display: flex; align-items: center; gap: 16px; padding: 16px 18px 18px; }
 .home a.home-daily-play {
   padding: 9px 16px; border-radius: 10px; background: #f2f3f5; color: #111214; font-weight: 600; font-size: 14px;

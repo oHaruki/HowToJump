@@ -5,7 +5,7 @@
  */
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { auditLog, beatmaps, entries, gradeRules, scores, siteConfig } from "@/lib/schema";
+import { auditLog, beatmaps, entries, gradeRules, playHistory, scores, siteConfig } from "@/lib/schema";
 import { compareResults, GRADE_RULES } from "@/lib/grading";
 import { normalizeMod } from "@/lib/mods";
 import {
@@ -111,6 +111,7 @@ export async function mergeLooseModEntries(): Promise<number[]> {
       await db.update(scores).set({ entryId: target.id }).where(eq(scores.id, score.id));
     }
 
+    await db.update(playHistory).set({ entryId: target.id }).where(eq(playHistory.entryId, entry.id));
     await db.delete(entries).where(eq(entries.id, entry.id));
     await db.insert(auditLog).values({
       actorName: "deploy",

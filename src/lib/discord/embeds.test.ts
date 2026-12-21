@@ -6,7 +6,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { BankRow, ScoreLine } from "../queries";
+import type { BankRow, DailyScore, ScoreLine } from "../queries";
 import type { RecentPlay } from "./embeds";
 
 process.env.DATABASE_URL ??= "postgres://unused:unused@127.0.0.1:5432/unused";
@@ -35,6 +35,31 @@ const score = (over: Partial<ScoreLine> = {}): ScoreLine => ({
   missCount: 0,
   accuracy: null,
   ...over,
+});
+
+const dailyScore = (over: Partial<DailyScore> = {}): DailyScore => ({
+  rank: 1, userId: 1, osuUserId: 7, username: "some_name", avatarUrl: null, countryCode: null, look: null,
+  grade: "A", missCount: 2, accuracy: 98.5, playedAt: new Date("2026-12-20T10:00:00Z"), ...over,
+});
+
+test("a day's result names the winner, and says nothing when nobody passed", () => {
+  const e = E.dailyResultEmbed("2026-12-20", row(), [dailyScore(), dailyScore({ rank: 2, username: "b", missCount: 1 })]);
+  assert.match(e!.title!, /some\\_name won Ghost \[Extra\]/);
+  assert.equal(e!.url, "https://howtojump.test/daily?day=2026-12-20");
+  assert.match(e!.description!, /2 misses · 98\.50%\n🥈 b · \*\*A\*\* · 1 miss/);
+  assert.equal(E.dailyResultEmbed("2026-12-20", row(), []), null);
+});
+
+test("maps to play say the goal and the gain", () => {
+  const level = { exp: 0, tierOrder: 5, progress: 1 };
+  const e = E.gainsEmbed(who, [{
+    map: row(),
+    gain: {
+      entryId: 1, goal: { kind: "misses", misses: 7, from: 10 }, category: "Aim control", exp: 4200,
+      before: level, after: level, mainPack: null, worth: 1,
+    },
+  }]);
+  assert.match(e.description!, /7 misses instead of 10 · \*\*\+4,200 Control EXP/);
 });
 
 const row =(over: Partial<BankRow> = {}): BankRow => ({
@@ -244,7 +269,7 @@ test("a profile carries a level per category, the tallies and the best play", ()
 
 test("a name carrying markdown is escaped, so it reads as itself", () => {
   const embed = E.mapRecordEmbed(who, score(), "some_name_here");
-  assert.ok(embed.description?.includes("some\_name\_here"));
+  assert.ok(embed.description?.includes("some\\_name\\_here"));
 });
 
 test("every link is absolute, since Discord drops anything else", () => {
