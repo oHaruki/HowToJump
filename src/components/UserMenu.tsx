@@ -18,6 +18,8 @@ export type MenuUser = {
   look: Look;
   tierOrder: number | null;
   points: number;
+  /** Maps a rival passed them on since they last opened the rivals page. */
+  rivalNews: number;
 };
 
 /**
@@ -119,6 +121,12 @@ export function UserMenu({
 
           <Link className="menu-item" href="/me" role="menuitem" onClick={() => setOpen(false)}>
             My profile
+          </Link>
+          <Link className="menu-item" href="/rivals" role="menuitem" onClick={() => setOpen(false)}>
+            Rivals
+            {user.rivalNews ? (
+              <span className="um-badge" aria-label={user.rivalNews + " new"}>{user.rivalNews}</span>
+            ) : null}
           </Link>
           <Link className="menu-item" href="/shop" role="menuitem" onClick={() => setOpen(false)}>
             Shop

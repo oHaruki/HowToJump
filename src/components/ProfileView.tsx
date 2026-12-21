@@ -58,16 +58,19 @@ const GRADE_TALLY = [
  * only makes sense to them: the level up popup, Sync now, the page keeping
  * itself fresh, and scores marked new since they last looked. Everyone else,
  * arriving from a leaderboard, sees the same page without those. A
- * `category` narrows the top plays to that category's.
+ * `category` narrows the top plays to that category's. `compare` adds a
+ * link that sets the player against the viewer.
  */
 export async function ProfileView({
   userId,
   owner,
   category = null,
+  compare = false,
 }: {
   userId: number;
   owner: boolean;
   category?: string | null;
+  compare?: boolean;
 }) {
   const renderedAt = new Date();
   // One round trip: nothing in the batch needs the player's own row.
@@ -263,6 +266,9 @@ export async function ProfileView({
                   minute, rather than when it last found some to fetch. */}
               {lastChecked ? <span className="small">Checked {timeAgo(lastChecked)}</span> : null}
               {owner ? <SyncButton /> : null}
+              {compare && me ? (
+                <Link className="btn btn-sm" href={"/rivals/" + me.osuUserId}>Compare with me</Link>
+              ) : null}
             </div>
           </div>
 

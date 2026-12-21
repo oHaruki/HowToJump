@@ -32,6 +32,8 @@ export const users = pgTable(
     progressSeenAt: timestamp("progress_seen_at", { withTimezone: true }),
     /** When the player last opened the bell. */
     changesSeenAt: timestamp("changes_seen_at", { withTimezone: true }),
+    /** When the player last opened the rivals page. */
+    rivalsSeenAt: timestamp("rivals_seen_at", { withTimezone: true }),
     bannedAt: timestamp("banned_at", { withTimezone: true }),
     /** The links a staff member shows on the team page, beside their osu! profile. */
     socialLinks: text("social_links").array().notNull().default(sql`'{}'`),
@@ -45,6 +47,17 @@ export const users = pgTable(
     index("users_role_idx").on(t.role),
     index("users_sync_idx").on(t.syncEnabled, t.lastSyncedAt),
   ],
+);
+
+/** The players someone picked to beat. One way: the rival doesn't confirm. */
+export const rivals = pgTable(
+  "rivals",
+  {
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    rivalId: integer("rival_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.rivalId] })],
 );
 
 /**

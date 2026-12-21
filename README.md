@@ -38,6 +38,9 @@ The picks on the home page work out which maps would raise your level most, and
 with what result. Every play is kept, so a map's page shows how you got to your
 best on it, and the map of the day has a leaderboard of its own each day.
 
+Players can pick up to ten rivals. The rivals page shows the maps a rival passed
+you on and what wins each one back, and any two players can be compared.
+
 Admins can also make special packs off the ladder. Their maps are judged into a
 pack and pay EXP as usual, but it counts toward no level, only toward the special
 pack's own board.

@@ -80,5 +80,5 @@ export default async function PlayerPage(props: Props) {
     redirect(category ? "/me?category=" + categorySlug(category) : "/me");
   }
 
-  return <ProfileView userId={player.id} owner={false} category={category} />;
+  return <ProfileView userId={player.id} owner={false} category={category} compare={session?.userId != null} />;
 }

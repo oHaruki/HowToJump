@@ -155,6 +155,13 @@
       "when": 1797837159507,
       "tag": "0021_play_history",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797886539850,
+      "tag": "0022_rivals",
+      "breakpoints": true
     }
   ]
 }

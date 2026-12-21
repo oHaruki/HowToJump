@@ -12,6 +12,7 @@ import { DiscordLink } from "@/components/DiscordLink";
 import { NavLinks } from "@/components/NavLinks";
 import { SITE_NAME } from "@/lib/site";
 import { menuState } from "@/lib/wallet";
+import { countNewPasses } from "@/lib/rival-queries";
 
 const sans = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-geist" });
 const mono = Geist_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-geist-mono" });
@@ -45,9 +46,9 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const session = await auth();
-  const [bell, menu] = session?.userId
-    ? await Promise.all([getBell(session.userId), menuState(session.userId)])
-    : [null, null];
+  const [bell, menu, rivalNews] = session?.userId
+    ? await Promise.all([getBell(session.userId), menuState(session.userId), countNewPasses(session.userId)])
+    : [null, null, 0];
 
   // Public destinations only. Personal and staff links live in the avatar menu.
   const links = [
@@ -87,6 +88,7 @@ export default async function RootLayout({
                         look: menu?.look ?? {},
                         tierOrder: menu?.mainTier ?? null,
                         points: menu?.points ?? 0,
+                        rivalNews,
                       }
                     : null
                 }

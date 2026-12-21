@@ -1,0 +1,10 @@
+CREATE TABLE "rivals" (
+	"user_id" integer NOT NULL,
+	"rival_id" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "rivals_user_id_rival_id_pk" PRIMARY KEY("user_id","rival_id")
+);
+--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN "rivals_seen_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "rivals" ADD CONSTRAINT "rivals_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "rivals" ADD CONSTRAINT "rivals_rival_id_users_id_fk" FOREIGN KEY ("rival_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
