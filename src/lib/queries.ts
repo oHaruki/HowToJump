@@ -916,35 +916,40 @@ export async function getLevelHistory(userId: number) {
 }
 
 /**
- * A player's place on the main leaderboard and among their country, for
- * every day since all players' levels are recorded. Ordered like
- * getRankings; days without EXP are left out.
+ * A player's place on the main and category leaderboards and among their
+ * country, for every day since all players' levels are recorded. Ordered
+ * like getRankings; days without EXP are left out.
  */
-export async function getRankHistory(userId: number): Promise<RankDay[]> {
-  const rows = await db.execute<RankDay>(raw`
+export async function getRankHistory(userId: number): Promise<Array<RankDay & { scope: string }>> {
+  const scopes = raw.join([MAIN_LEVEL, ...CATEGORIES].map((s) => raw`${s}`), raw`, `);
+  const rows = await db.execute<RankDay & { scope: string }>(raw`
     with spans as (
-      select h.user_id, u.country_code, h.exp, h.day as since,
-        lead(h.day) over (partition by h.user_id order by h.day) as until
+      select h.user_id, h.scope, u.country_code, h.exp, h.day as since,
+        lead(h.day) over (partition by h.user_id, h.scope order by h.day) as until
       from ${levelHistory} h
       join ${users} u on u.id = h.user_id
-      where h.scope = ${MAIN_LEVEL} and u.banned_at is null
+      where h.scope in (${scopes}) and u.banned_at is null
     ),
-    days as (
-      select generate_series(
-        (updated_at at time zone 'UTC')::date, (now() at time zone 'UTC')::date, interval '1 day'
-      )::date as day
-      from ${siteConfig}
-      where key = ${HISTORY_KEY}
+    start as (
+      select (updated_at at time zone 'UTC')::date as day from ${siteConfig} where key = ${HISTORY_KEY}
+    ),
+    daily as (
+      select s.user_id, s.scope, s.country_code, s.exp, d.at::date as day
+      from spans s, start, generate_series(
+        greatest(s.since, start.day)::timestamp,
+        coalesce(s.until - 1, (now() at time zone 'UTC')::date)::timestamp,
+        interval '1 day'
+      ) as d(at)
+      where s.exp > 0
     )
-    select d.day::text as day, count(*)::int as global,
+    select me.scope, me.day::text as day, count(*)::int as global,
       nullif(count(*) filter (where o.country_code = me.country_code), 0)::int as country
-    from days d
-    join spans me on me.user_id = ${userId} and me.exp > 0
-      and me.since <= d.day and (me.until is null or me.until > d.day)
-    join spans o on o.since <= d.day and (o.until is null or o.until > d.day)
-      and o.exp > 0 and (o.exp > me.exp or (o.exp = me.exp and o.user_id <= me.user_id))
-    group by d.day
-    order by d.day`);
+    from daily me
+    join daily o on o.scope = me.scope and o.day = me.day
+      and (o.exp > me.exp or (o.exp = me.exp and o.user_id <= me.user_id))
+    where me.user_id = ${userId}
+    group by me.scope, me.day
+    order by me.scope, me.day`);
   return [...rows];
 }
 

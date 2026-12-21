@@ -16,8 +16,8 @@ const RANGES = [
   { label: "All", days: Infinity },
 ];
 
-/** A level by name and its days, main first. */
-export type LevelSeries = { label: string; days: LevelDay[] };
+/** A level by name, its days and its leaderboard places, main first. */
+export type LevelSeries = { label: string; days: LevelDay[]; ranks: RankDay[] };
 
 type View = "level" | "global" | "country";
 type Place = { day: string; place: number };
@@ -50,31 +50,26 @@ function placeScale(values: number[]) {
   return { from: -bottom, to: -top, lines };
 }
 
+const placesIn = (level: LevelSeries, view: View): Place[] =>
+  level.ranks.flatMap((r) => {
+    const place = view === "country" ? r.country : r.global;
+    return place == null ? [] : [{ day: r.day, place }];
+  });
+
 /** A player's levels and leaderboard places day by day, one at a time, with the day under the pointer read out. */
-export function LevelChart({
-  levels,
-  ranks,
-  country,
-}: {
-  levels: LevelSeries[];
-  ranks: RankDay[];
-  country: string | null;
-}) {
+export function LevelChart({ levels, country }: { levels: LevelSeries[]; country: string | null }) {
   const [view, setView] = useState<View>("level");
   const [skill, setSkill] = useState(levels[0].label);
   const [range, setRange] = useState(90);
   const [at, setAt] = useState<number | null>(null);
 
   const cut = <T,>(days: T[]) => (range === Infinity ? days : days.slice(-range));
-  const series = levels.find((l) => l.label === skill) ?? levels[0];
+  const ranked = view !== "level";
+  // A skill without places has no rank graph to pick.
+  const choices = ranked ? levels.filter((l) => placesIn(l, view).length) : levels;
+  const series = choices.find((l) => l.label === skill) ?? choices[0];
   const levelDays = cut(series.days);
-  const places: Place[] = cut(
-    ranks.flatMap((r) => {
-      const place = view === "country" ? r.country : r.global;
-      return place == null ? [] : [{ day: r.day, place }];
-    }),
-  );
-  const ranked = view !== "level" && places.length > 0;
+  const places = ranked ? cut(placesIn(series, view)) : [];
 
   const shown: Array<{ day: string }> = ranked ? places : levelDays;
   const values = ranked ? places.map((p) => -p.place) : levelDays.map(levelValue);
@@ -86,18 +81,18 @@ export function LevelChart({
     ? values.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join("")
     : "M0 " + y(values[0]).toFixed(1) + "L" + W + " " + y(values[0]).toFixed(1);
 
-  const mainDays = levels[0].days;
-  const colourOf = ranked ? mainDays[mainDays.length - 1] : levelDays[end];
-  const colour = tierByOrder(colourOf.tierOrder)?.color ?? "#777";
+  const colour = tierByOrder(levelDays[levelDays.length - 1].tierOrder)?.color ?? "#777";
   const i = at == null ? null : Math.min(at, end);
   const pick = i ?? end;
   const nameAt = (n: number) => (ranked ? placeName(places[n]) : levelName(levelDays[n]));
-  const what = !ranked ? series.label + " level" : view === "country" ? country + " rank" : "Global rank";
+  const inSkill = series === levels[0] ? "" : "in " + series.label;
+  const placeWhere = view === "country" ? (inSkill ? inSkill + ", " : "in ") + country : inSkill || "on the leaderboard";
+  const what = series.label + (!ranked ? " level" : view === "country" ? " rank in " + country : " global rank");
 
   const views: Array<{ key: View; label: string }> = [
     { key: "level", label: "Level" },
-    ...(ranks.length ? [{ key: "global" as const, label: "Global rank" }] : []),
-    ...(country && ranks.some((r) => r.country != null)
+    ...(levels.some((l) => placesIn(l, "global").length) ? [{ key: "global" as const, label: "Global rank" }] : []),
+    ...(country && levels.some((l) => placesIn(l, "country").length)
       ? [{ key: "country" as const, label: "Country rank" }]
       : []),
   ];
@@ -132,9 +127,9 @@ export function LevelChart({
           ))}
         </div>
       </div>
-      {!ranked && levels.length > 1 ? (
-        <div className="lc-skills" role="group" aria-label="Level shown">
-          {levels.map((l) => (
+      {choices.length > 1 ? (
+        <div className="lc-skills" role="group" aria-label="Skill shown">
+          {choices.map((l) => (
             <button key={l.label} type="button" aria-pressed={l === series} onClick={() => { setSkill(l.label); setAt(null); }}>
               {l.label}
             </button>
@@ -145,7 +140,7 @@ export function LevelChart({
         {ranked ? null : <RankIcon tier={tierByOrder(levelDays[pick].tierOrder)} size={30} />}
         <b>{nameAt(pick)}</b>
         {ranked ? (
-          <span>{view === "country" ? "in " + country : "on the leaderboard"}</span>
+          <span>{placeWhere}</span>
         ) : (
           <span className="num">{levelDays[pick].exp.toLocaleString("en")} EXP</span>
         )}
@@ -178,7 +173,7 @@ export function LevelChart({
         />
       </div>
       <div className="lc-axis small">
-        <span>{end ? dateText(shown[0].day) : ranked ? "Recorded daily from here on" : ""}</span>
+        <span>{end ? dateText(shown[0].day) : ranked ? "Recorded from here on" : ""}</span>
         <span>{dateText(shown[end].day)}</span>
       </div>
     </div>

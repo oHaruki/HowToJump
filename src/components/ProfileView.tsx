@@ -119,7 +119,11 @@ export async function ProfileView({
   const overTime = [MAIN_LEVEL, ...CATEGORIES].flatMap((scope) => {
     const days = everyDay(levelDays.filter((d) => d.scope === scope), today);
     if (!days.some((d) => d.exp > 0)) return [];
-    return [{ label: scope === MAIN_LEVEL ? "Main" : shortCategory(scope), days }];
+    return [{
+      label: scope === MAIN_LEVEL ? "Main" : shortCategory(scope),
+      days,
+      ranks: ranks.filter((r) => r.scope === scope),
+    }];
   });
   const freshCount = views.filter((v) => v.fresh).length;
   const clears = packRows.reduce((n, p) => n + p.entriesCleared, 0);
@@ -342,7 +346,7 @@ export async function ProfileView({
           <div className="section-head">
             <h2>Progress over time</h2>
           </div>
-          <LevelChart levels={overTime} ranks={ranks} country={me?.countryCode ?? null} />
+          <LevelChart levels={overTime} country={me?.countryCode ?? null} />
         </section>
       ) : null}
 

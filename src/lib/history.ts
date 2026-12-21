@@ -27,7 +27,7 @@ export type LevelDay = { day: string; exp: number; tierOrder: number | null; pro
 /** Where site_config marks the daily levels of every player as recorded. */
 export const HISTORY_KEY = "history_start";
 
-/** A player's places on the main leaderboard at the end of a day. */
+/** A player's places on a leaderboard at the end of a day. */
 export type RankDay = { day: string; global: number; country: number | null };
 
 /** The places to draw lines at between two, at most six: round steps, and first when it's in sight. */
